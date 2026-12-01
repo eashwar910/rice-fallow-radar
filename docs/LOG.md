@@ -770,3 +770,16 @@ S2 features; headline 4.9 d below the 6–9 d self-agreement floor) as the main 
 ### Next
 
 Interim figures; temporal CNN before the ~11 Dec SICKLE unlock.
+
+## 1 Dec 2026: interim report revised
+
+`reports/interim_report_draft.md` (+ `.docx`) revised for the 3 Dec submission: 7,112 body words
+against a 7,500 limit (`reports/wordcount.py` excludes tables, pseudocode, figures, ToC,
+references and appendices). Eight real figures replace the placeholders
+(`reports/figures/make_figures.py`, from `runs/` CSVs; the study-area map reads cached centroids in
+`data/interim/field_centroids.parquet`). Seven pseudocode algorithms and 22 tables. Experiments the
+first draft left out are now in: Phase 0 feasibility checks, SICKLE sensor signal at harvest,
+the chip-design pilot and labeller drift, CSISA reproduction, feature-selection and pooling
+variants, detector sweep, phenological clock, pseudo+few-shot. India-specific terms are glossed on
+first use for a Malaysian readership. Correction carried in: the deletion curve measures mean
+|change in forecast|, not error. `reports/md_to_docx.py` builds the Word file (no pandoc here).
