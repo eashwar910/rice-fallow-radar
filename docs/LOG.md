@@ -795,3 +795,12 @@ arm forecasts *early*, more so with lead (mean signed error −3.2 d at 0–10 d
 should absorb it. Net ~+160 body words (still under 7,500). The report now builds to PDF with
 `reports/build_pdf.py` (markdown-it → HTML → headless Chrome); `md_to_docx.py` and `wordcount.py`
 removed. Feature-selection runs (Boruta, SA, greedy) were not saved per run, so they stay a table.
+
+Later the same day: report restructured to follow the five sample interim reports in
+`../sample-report/` (title page → abstract → contents → Introduction → Aims and Objectives →
+Background → Data → System → Component 1 (M1) → Component 2 (M2) → Current Progress and Reflection →
+Future Work and Revised Plan → Ethics → Conclusion → References → Appendices). "Progress at a
+glance" and "Critical Evaluation" merged into Section 8; section, table and figure references
+renumbered. `build_pdf.py` now typesets it like the samples: UoN title page (logo extracted from a
+sample), contents with page numbers, running section headers, booktabs tables with captions above,
+figures at native size with captions below, algorithm boxes, PDF outline.

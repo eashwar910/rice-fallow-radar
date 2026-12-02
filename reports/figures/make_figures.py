@@ -186,7 +186,7 @@ def fig_m2():
         ("pseudo base+s1+s2", "Pseudo-labels", C["pseudo"], "D-"),
         ("few s1+s2", "Few-shot S1+S2 (headline)", C["few"], "o-"),
     ]
-    fig, ax = plt.subplots(figsize=(6.5, 3.2))
+    fig, ax = plt.subplots(figsize=(6.5, 3.6))
     for key, lab, col, st in arms:
         r = d[(d.arm == key) & d.subset.isin(subs)].set_index("subset").loc[subs]
         off = (arms.index((key, lab, col, st)) - 2.5) * 0.04  # dodge so the CIs don't overlap
@@ -210,7 +210,7 @@ def fig_m2():
     ax.set_xlabel("Forecast horizon")
     ax.set_ylabel("Midpoint MAE (days), 95% CI")
     ax.set_ylim(0, 23)
-    ax.legend(frameon=False, fontsize=7, loc="upper left", bbox_to_anchor=(1.0, 1.0))
+    ax.legend(frameon=False, fontsize=7, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.18))
     fig.savefig(OUT / "fig5_m2_horizons.png")
     plt.close(fig)
 
