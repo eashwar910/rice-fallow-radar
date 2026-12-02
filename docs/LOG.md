@@ -783,3 +783,15 @@ the chip-design pilot and labeller drift, CSISA reproduction, feature-selection 
 variants, detector sweep, phenological clock, pseudo+few-shot. India-specific terms are glossed on
 first use for a Malaysian readership. Correction carried in: the deletion curve measures mean
 |change in forecast|, not error. `reports/md_to_docx.py` builds the Word file (no pandoc here).
+
+## 2 Dec 2026: model-comparison figures, PDF build
+
+Three figures added to the interim report, plus CIs on an existing one (now 11 figures,
+renumbered): M1 feature-set ablation forest plot with/without pooling (Fig 4), M1 conformal
+variants by horizon, coverage and width (Fig 6), forecast vs observed for M1 and M2 (Fig 9), and
+95% block-bootstrap CIs on the M2 horizon plot (Fig 7). New finding from Fig 9: the few-shot S1+S2
+arm forecasts *early*, more so with lead (mean signed error −3.2 d at 0–10 d out → −13.5 d at
+41–60 d); M1 on SICKLE shows the same shape more weakly (+0.2 → −6.3 d). MAE tables hide this; M3
+should absorb it. Net ~+160 body words (still under 7,500). The report now builds to PDF with
+`reports/build_pdf.py` (markdown-it → HTML → headless Chrome); `md_to_docx.py` and `wordcount.py`
+removed. Feature-selection runs (Boruta, SA, greedy) were not saved per run, so they stay a table.

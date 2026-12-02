@@ -386,6 +386,12 @@ LightGBM, a gradient-boosted decision-tree library that handles missing values n
 
 A correlation screen before training had already hinted at this: the cumulative heat sum since season start (ρ = 0.75 with lead) and days since season start (0.64) dwarfed every sensor feature, and among optical features only *changes* in NDVI correlated with lead (|ρ| ≈ 0.3–0.37), not absolute greenness, which varies by plot and variety. Every arm beats the seasonal mean by about 4.6 days, but the best arm contains **no satellite data**, and no arm that adds satellite data separates from it. The sensors are not uninformative: with no calendar at all they reach 7.86 days, statistically indistinguishable from the calendar's 7.41. Two independent information sources reach the same accuracy, and combining them adds nothing. The calendar-only arm is the control that makes this interpretable; without it, "58 features score 7.85 days against a 12.0-day baseline" would have read as evidence that remote sensing works.
 
+Figure 4 shows the same comparison with confidence intervals: every interval overlaps the calendar's, and pooling (Section 5.3) shifts every arm left by a similar amount.
+
+![Figure 4](figures/fig_m1_ablation.png)
+
+**Figure 4.** *M1 feature-set ablation on the SICKLE development split, all leads, with 95% group-bootstrap intervals. Orange: single-date model; blue: with temporal pooling; grey: non-learned baselines. Dotted line: the proposal's 7-day target.*
+
 ### 5.3 Improving the point model
 
 The follow-up work asked why the null occurs before trying to beat it (Table 11).
@@ -432,11 +438,11 @@ Output: pooled lead ŷ*_{f,t}, accumulation count n_acc
 
 Equal weighting beat every recency weighting, which is further evidence that the signal is the calendar rather than a ripening crop: older estimates are as good as recent ones. Pooling is an identity at one estimate and slightly harmful at two, and pays only from three onwards (6.20 / 5.89 / 6.09 days at 3 / 4 / 5+ estimates), so the forecaster is weakest in its first fortnight on a field.
 
-The resulting point model (D-030) uses four calendar features (days since season start, day-of-year sine and cosine, and season) plus pooling. It scores **6.32 days [4.97, 7.99]**, and **6.16 / 6.16 / 6.08 days at the 7/14/21-day horizons** (Figure 4), meeting the proposal's target of 7 days or less at all three. About 0.2 days of this is optimistic, because the pooling rule and the area drop were chosen on development data without nesting. The model's inputs contain no Earth observation: the satellite still decides *which* fields are asked about and *when* the question expires (field boundaries, rice mask, whether the field is still standing), but it does not answer "how many days are left".
+The resulting point model (D-030) uses four calendar features (days since season start, day-of-year sine and cosine, and season) plus pooling. It scores **6.32 days [4.97, 7.99]**, and **6.16 / 6.16 / 6.08 days at the 7/14/21-day horizons** (Figure 5), meeting the proposal's target of 7 days or less at all three. About 0.2 days of this is optimistic, because the pooling rule and the area drop were chosen on development data without nesting. The model's inputs contain no Earth observation: the satellite still decides *which* fields are asked about and *when* the question expires (field boundaries, rice mask, whether the field is still standing), but it does not answer "how many days are left".
 
-![Figure 4](figures/fig4_m1_horizons.png)
+![Figure 5](figures/fig4_m1_horizons.png)
 
-**Figure 4.** *M1 error by forecast horizon on the SICKLE development split, with 95% group-bootstrap intervals. Pooling helps every feature set; the calendar-only model with pooling is best.*
+**Figure 5.** *M1 error by forecast horizon on the SICKLE development split, with 95% group-bootstrap intervals. Pooling helps every feature set; the calendar-only model with pooling is best.*
 
 ### 5.4 Why the satellite cannot help in the Cauvery delta
 
@@ -490,6 +496,10 @@ Output: interval [lo(x), hi(x)] for each x ∈ X
 Stratified calibration brings coverage back towards nominal and makes the interval 21% narrower. Two failures are reported rather than tuned away. Coverage at the 7-day horizon is 86.3%, and both seasons sit near 84%: with 33 neighbour groups there is not enough calibration data to condition on lead, season and accumulation at once. And because pooling averages the interval *bounds*, intervals do not narrow as evidence accumulates; pooling only the point forecast is the planned fix.
 
 More importantly, **the width is a property of the task, not the method.** The 90th percentile of absolute error is 15.3 days, and an oracle fixed-width interval would need 30.3 days, so CQR is already 18% narrower than that oracle. A 25-day interval is wider than the sowing window it is meant to inform, so M3 should consume the forecast distribution, not just its point. Coverage is reported as measured, not guaranteed: rows cluster about nine per field, so the effective calibration size is fields, not rows.
+
+![Figure 6](figures/fig_m1_calibration.png)
+
+**Figure 6.** *M1 interval variants by horizon: (a) coverage of the 90% interval with 95% bootstrap CIs, shaded ±5-point tolerance; (b) mean width. Per-stratum calibration is the only variant that is both near nominal and narrowest; its 7-day coverage is the visible shortfall.*
 
 ---
 
@@ -598,22 +608,28 @@ Output: harvest interval [last green, first brown], or none
 | Odisha calendar (CSISA) | One date per district | 13.0 | 13.0 | 13.0 | 12.9 | 71.2% (30.5 d) |
 | VH-peak rule | SICKLE lag | 6.2 | 7.6 | 9.6 | 14.3 | — |
 
-At the 7-day horizon, the headline arm improves on zero-shot M1 by **15.7 days [14.2, 17.0]** (paired block bootstrap) and on the Odisha-calendar arm by 8.1 days [5.9, 10.3]. Against SICKLE's own error under the same scoring, the transfer gap is fully recovered at every horizon (Figure 5). Development numbers replicated on the locked set to within about a day throughout.
+At the 7-day horizon, the headline arm improves on zero-shot M1 by **15.7 days [14.2, 17.0]** (paired block bootstrap) and on the Odisha-calendar arm by 8.1 days [5.9, 10.3]. Against SICKLE's own error under the same scoring, the transfer gap is fully recovered at every horizon (Figure 7); the headline arm's 95% interval is clear of every other arm's at 7 days, and of every arm except pseudo-labels at 14 and 21 days (non-overlap is a conservative check; the paired bootstrap above is the proper test). Development numbers replicated on the locked set to within about a day throughout.
 
-![Figure 5](figures/fig5_m2_horizons.png)
+![Figure 7](figures/fig5_m2_horizons.png)
 
-**Figure 5.** *M2 error by horizon on the locked 60%. The dotted line is the headline model's error on Tamil Nadu under the same scoring; the few-shot arm falls below it.*
+**Figure 7.** *M2 error by horizon on the locked 60%, with 95% block-bootstrap intervals. The dotted line is the headline model's error on Tamil Nadu under the same scoring; the few-shot arm falls below it.*
 
 Four findings follow.
 
-1. **O1's coverage criterion is met only after recalibration** (Figure 6). The SICKLE-calibrated interval covers 81.5% in Odisha (23% at the 7-day horizon); the recalibrated adapted arms sit at 90.3–91.5%. As the proposal anticipated (Tibshirani et al., 2019), conformal coverage does not survive a regional shift on its own. Recalibration over-corrects zero-shot M1 to 96.3% because it widens an interval whose centre is still wrong.
+1. **O1's coverage criterion is met only after recalibration** (Figure 8). The SICKLE-calibrated interval covers 81.5% in Odisha (23% at the 7-day horizon); the recalibrated adapted arms sit at 90.3–91.5%. As the proposal anticipated (Tibshirani et al., 2019), conformal coverage does not survive a regional shift on its own. Recalibration over-corrects zero-shot M1 to 96.3% because it widens an interval whose centre is still wrong.
 2. **Hand labels do the work.** Few-shot and in-region-only arms are within 0.2 days of each other, so once 61 Odisha fields are available the SICKLE rows add almost nothing. Without any hand labels, pseudo-labels recover most of the 7-day gap (20.6 → 7.1 days); added *on top of* hand labels, they make things worse (6.6 → 8.2 days all leads).
 3. **A single calendar shift helps at short leads and hurts at long ones.** One offset per district cannot fix a district whose planting is spread by the monsoon, which is the 20.8-day spread of Section 6.1.
 4. **Bolangir stays harder.** The headline arm's all-lead MAE is 11.4 days in Bolangir against 7.5 in Baleswar. Bolangir is seen by a single radar track against Baleswar's three, has the most direct-seeded rice, and was the harder district to hand-label. The arm that also learns an Odisha clock (few-shot base+S1+S2) evens this out at 6.6 days in each.
 
-![Figure 6](figures/fig6_m2_coverage.png)
+![Figure 8](figures/fig6_m2_coverage.png)
 
-**Figure 6.** *Coverage of the 90% interval on the locked 60%, before and after Odisha recalibration. The shaded band is the proposal's ±5-point tolerance.*
+**Figure 8.** *Coverage of the 90% interval on the locked 60%, before and after Odisha recalibration. The shaded band is the proposal's ±5-point tolerance.*
+
+Figure 9 shows the per-row forecasts behind these numbers. Zero-shot M1 forecasts late by about 20 days at short leads (the clock bias of Section 6.2). The few-shot arm removes that bias but forecasts *early*, increasingly so with lead: mean signed error −3.2 days at 0–10 days out, −5.2 at 11–24, −8.3 at 25–40 and −13.5 at 41–60. M1 on SICKLE shows the same shape, more weakly (+0.2 to −6.3 days), so part of the pattern is regression towards the training-set mean lead. This is a residual bias M3 should absorb; it is not visible in the MAE tables.
+
+![Figure 9](figures/fig_pred_obs.png)
+
+**Figure 9.** *Forecast vs observed days to harvest. (a) M1 (Calendar-4 + pooling) on SICKLE; observed leads are weekly, hence the columns. (b) Zero-shot M1 and few-shot S1+S2 on the locked Odisha 60%, against the label midpoint. Dotted: perfect forecast.*
 
 On the CSISA Balasore 2018 secondary set (118 cells, 35 villages, τ = 7 days), the few-shot base+S1+S2 arm scores 4.6 / 5.5 / 6.5 days at 7/14/21 days, against 20.6 / 18.2 / 15.3 for zero-shot M1. The Odisha-calendar arm scores 4.4 days there, but it is in-sample (built from this survey). Coverage on this set is saturated by the wide labels, so it tests error, not calibration.
 
@@ -647,11 +663,11 @@ Output: SHAP-order and random-order curves; their areas (AOPC)
 | Delete each row's top feature: 21-day MAE | — | +5.7 d worse |
 | 15-day reporting latency on every scene: 7-day MAE | 6.14 → 6.32 d | gap shrinks ~1.7 d at every horizon |
 
-SHAP splits each forecast into additive contributions, one per feature, that sum to the difference between that forecast and the average forecast; a signed contribution of +17 days means that feature alone pushes the forecast 17 days later. **Attribution.** The clock's signed contribution flips from −12.1 days on SICKLE to +17.0 days on Odisha: that is the three-week bias of Section 6.2, located in one feature (Figure 7a). **Faithfulness.** Removing features in SHAP order moves the forecast four to five times further than removing them at random, so the attributions are faithful to the model (Figure 7b). **Intervention.** Deleting each Odisha row's single top-ranked feature cuts the 7-day error by 10.7 days, but raises the 21-day error, showing the clock still carries useful information at long leads.
+SHAP splits each forecast into additive contributions, one per feature, that sum to the difference between that forecast and the average forecast; a signed contribution of +17 days means that feature alone pushes the forecast 17 days later. **Attribution.** The clock's signed contribution flips from −12.1 days on SICKLE to +17.0 days on Odisha: that is the three-week bias of Section 6.2, located in one feature (Figure 10a). **Faithfulness.** Removing features in SHAP order moves the forecast four to five times further than removing them at random, so the attributions are faithful to the model (Figure 10b). **Intervention.** Deleting each Odisha row's single top-ranked feature cuts the 7-day error by 10.7 days, but raises the 21-day error, showing the clock still carries useful information at long leads.
 
-![Figure 7](figures/fig7_xai.png)
+![Figure 10](figures/fig7_xai.png)
 
-**Figure 7.** *(a) Signed SHAP contribution of the season clock by horizon: negative on Tamil Nadu, strongly positive on Odisha. (b) Deletion curves: SHAP-ordered deletion moves the forecast far more than random deletion in both regions.*
+**Figure 10.** *(a) Signed SHAP contribution of the season clock by horizon: negative on Tamil Nadu, strongly positive on Odisha. (b) Deletion curves: SHAP-ordered deletion moves the forecast far more than random deletion in both regions.*
 
 **Testing the proposal's hypothesis.** The proposal hypothesised that Tamil Nadu models rely on soil drying after irrigation stops 10–15 days before harvest, so masking that period should shrink the 7-day transfer gap. The masking ablation was redesigned before use: masking the 15 days before the *true* harvest leaks the date through the edge of the gap, so that version was discarded before any result was used. The redesign applies a 15-day reporting latency to every scene instead. SICKLE's 7-day error barely moves, and the transfer gap shrinks by a similar amount at *every* horizon. **The hypothesis is not supported**: Tamil Nadu models do not lean on the final fortnight, and the 7-day gap is caused by the clock.
 
@@ -703,7 +719,7 @@ The supervisor's main criticism of early drafts was that the project read like a
 
 ## 8. Revised Plan
 
-Progress on O1 is ahead of the proposal timeline, so effort shifts towards completing O1's missing component (the CNN) and starting O2 earlier (Table 21, Figure 8).
+Progress on O1 is ahead of the proposal timeline, so effort shifts towards completing O1's missing component (the CNN) and starting O2 earlier (Table 21, Figure 11).
 
 Three changes from the proposal's plan follow from the results above. First, the temporal CNN is now a test of a specific question rather than a second model for its own sake: whether a network reading the raw radar and optical sequences can beat the calendar on SICKLE's unique-date plots, where the trees could not, and whether integrated gradients locate the same clock failure as SHAP. Second, a radar-only few-shot arm is added to bound the label circularity of Section 7.2. Third, M3 will take M1's full forecast distribution rather than its point, because the 25-day interval is wider than the sowing window. The SICKLE locked set stays untouched until the CNN's arm list is frozen.
 
@@ -726,9 +742,9 @@ Three changes from the proposal's plan follow from the results above. First, the
 | 8 – 14 Apr | Buffer | |
 | 15 Apr / 29 Apr | Final dissertation / presentation | |
 
-![Figure 8](figures/fig8_gantt.png)
+![Figure 11](figures/fig8_gantt.png)
 
-**Figure 8.** *Revised Gantt chart, December 2026 – April 2027, coloured by objective.*
+**Figure 11.** *Revised Gantt chart, December 2026 – April 2027, coloured by objective.*
 
 **Table 22**
 *Main Risks and Responses*
@@ -933,6 +949,6 @@ Wang, H., Yao, Y., Liu, J., Zhang, X., Zhao, Y., Li, S., Liu, Z., Zhang, X., & Z
 | Zero-shot / sensor arms | `scripts/odisha_m2_zero_shot.py`, `odisha_m2_sensors.py` | `runs/odisha_m2_zero_shot.csv`, `odisha_m2_sensors.csv` |
 | Detectors, adaptation, final unlock | `scripts/odisha_m2_adapt.py`, `odisha_m2_final.py` | `runs/odisha_m2_adapt_detectors.csv`, `odisha_m2_final.csv`, `_pairs.csv` |
 | XAI | `scripts/odisha_m2_xai.py` | `runs/odisha_m2_xai_*.csv` |
-| Figures 1–8 | `reports/figures/make_figures.py` | `reports/figures/*.png` |
+| Figures 1–11 | `reports/figures/make_figures.py` | `reports/figures/*.png` |
 
 Git tags: `protocol-v1` (evaluation protocol), `m2-arms-frozen` (M2 arm list before the unlock).

@@ -189,14 +189,26 @@ def fig_m2():
     fig, ax = plt.subplots(figsize=(6.5, 3.2))
     for key, lab, col, st in arms:
         r = d[(d.arm == key) & d.subset.isin(subs)].set_index("subset").loc[subs]
-        ax.plot(range(3), r.mae, st, color=col, label=lab, lw=1.4, ms=4)
+        off = (arms.index((key, lab, col, st)) - 2.5) * 0.04  # dodge so the CIs don't overlap
+        ax.errorbar(
+            np.arange(3) + off,
+            r.mae,
+            yerr=[r.mae - r.mae_lo, r.mae_hi - r.mae],
+            fmt=st,
+            color=col,
+            label=lab,
+            lw=1.4,
+            ms=4,
+            elinewidth=0.7,
+            capsize=2,
+        )
     ref = d[(d.arm == "few s1+s2") & d.subset.isin(subs)].set_index("subset").loc[subs]
     ax.plot(
         range(3), ref.sickle_mid, ":", color="k", lw=1, label="Same model on Tamil Nadu (reference)"
     )
     ax.set_xticks(range(3), HORIZONS)
     ax.set_xlabel("Forecast horizon")
-    ax.set_ylabel("Midpoint MAE (days)")
+    ax.set_ylabel("Midpoint MAE (days), 95% CI")
     ax.set_ylim(0, 23)
     ax.legend(frameon=False, fontsize=7, loc="upper left", bbox_to_anchor=(1.0, 1.0))
     fig.savefig(OUT / "fig5_m2_horizons.png")
@@ -358,7 +370,148 @@ def fig_map():
     plt.close(fig)
 
 
+def fig_ablation():
+    d = pd.read_csv(RUNS / "sickle_m1_lightgbm.csv")
+    d = d[d.subset == "all leads"].set_index("model")
+    arms = [
+        ("calendar-4", "Calendar-4"),
+        ("base-5", "Base-5 (calendar + area)"),
+        ("base+s1", "Base + S1"),
+        ("base+s1+weather", "Base + S1 + weather"),
+        ("base+s2+weather", "Base + S2 + weather"),
+        ("all", "All features"),
+        ("sensors only", "Sensors only (no calendar)"),
+        ("s1 only", "S1 only (no calendar)"),
+    ]
+    fig, ax = plt.subplots(figsize=(6.5, 3.4))
+    for i, (key, _) in enumerate(arms):
+        for dy, suf, col, name in (
+            (-0.17, "", C["sens"], "No pooling"),
+            (0.17, "+pool", C["cal"], "With pooling"),
+        ):
+            r = d.loc[key + suf]
+            ax.errorbar(
+                r.mae,
+                i + dy,
+                xerr=[[r.mae - r.lo], [r.hi - r.mae]],
+                fmt="o",
+                color=col,
+                ms=4,
+                elinewidth=0.9,
+                capsize=2,
+                label=name if i == 0 else None,
+            )
+    for j, (key, _) in enumerate(
+        (("seasonal_mean", "Seasonal mean"), ("vh_peak_rule", "VH-peak rule"))
+    ):
+        r = d.loc[key]
+        ax.errorbar(
+            r.mae,
+            len(arms) + j,
+            xerr=[[r.mae - r.lo], [r.hi - r.mae]],
+            fmt="s",
+            color=C["base"],
+            ms=4,
+            elinewidth=0.9,
+            capsize=2,
+            label="Baseline" if j == 0 else None,
+        )
+    labels = [lab for _, lab in arms] + ["Seasonal mean", "VH-peak rule"]
+    ax.set_yticks(range(len(labels)), labels, fontsize=7.5)
+    ax.invert_yaxis()
+    ax.axvline(7, ls=":", color="k", lw=0.8)
+    ax.set_xlabel("MAE (days), all leads, 95% group-bootstrap CI")
+    ax.legend(frameon=False, fontsize=7, loc="upper right")
+    fig.savefig(OUT / "fig_m1_ablation.png")
+    plt.close(fig)
+
+
+def fig_m1_calibration():
+    d = pd.read_csv(RUNS / "sickle_m1_conformal.csv")
+    subs = ["lead 7d (4-10)", "lead 14d (11-17)", "lead 21d (18-24)", "all leads"]
+    vs = [
+        ("raw + marginal", "Unpooled, single offset", C["sens"]),
+        ("pooled + marginal", "Pooled, single offset", C["base"]),
+        ("pooled + by n_acc", "Pooled, offset per stratum (M1)", C["cal"]),
+    ]
+    fig, (a, b) = plt.subplots(1, 2, figsize=(8, 2.8))
+    w = 0.26
+    for i, (key, lab, col) in enumerate(vs):
+        r = d[d.variant == key].set_index("subset").loc[subs]
+        x = np.arange(4) + (i - 1) * w
+        a.bar(
+            x,
+            r.coverage,
+            w,
+            color=col,
+            label=lab,
+            yerr=[r.coverage - r.cov_lo, r.cov_hi - r.coverage],
+            error_kw=dict(lw=0.7, capsize=2),
+        )
+        b.bar(x, r.mean_width, w, color=col)
+    ticks = HORIZONS + ["All"]
+    a.axhspan(85, 95, color="#eee", zorder=0)
+    a.axhline(90, color="k", lw=0.8, ls=":")
+    a.set_ylim(60, 100)
+    a.set_xticks(range(4), ticks)
+    a.set_ylabel("Coverage of 90% interval (%)")
+    a.set_title("(a) Coverage", fontsize=8.5)
+    fig.legend(
+        *a.get_legend_handles_labels(),
+        frameon=False,
+        fontsize=7,
+        ncol=3,
+        loc="upper center",
+        bbox_to_anchor=(0.5, 1.08),
+    )
+    b.set_xticks(range(4), ticks)
+    b.set_ylabel("Mean interval width (days)")
+    b.set_title("(b) Width (narrower is better)", fontsize=8.5)
+    fig.tight_layout()
+    fig.savefig(OUT / "fig_m1_calibration.png")
+    plt.close(fig)
+
+
+def fig_pred_obs():
+    m1 = pd.read_parquet(RUNS / "sickle_m1_lightgbm_rows.parquet")
+    m2 = pd.read_parquet(RUNS / "odisha_m2_final_rows.parquet")
+    fig, (a, b) = plt.subplots(1, 2, figsize=(8, 3.2), sharey=True)
+    a.scatter(m1.lead, m1["calendar-4+pool"], s=4, alpha=0.3, color=C["cal"], lw=0)
+    a.set_title(f"(a) M1 on Tamil Nadu (n={len(m1)})", fontsize=8.5)
+    a.set_ylabel("Forecast days to harvest")
+    for key, lab, col in (
+        ("zero-shot M1", "Zero-shot M1", C["bad"]),
+        ("few s1+s2", "Few-shot S1+S2", C["few"]),
+    ):
+        b.scatter(m2.lead, m2[f"{key} pred"], s=4, alpha=0.35, color=col, lw=0, label=lab)
+    b.set_title(f"(b) M2 on Odisha, locked 60% (n={len(m2)})", fontsize=8.5)
+    b.legend(frameon=False, fontsize=7, markerscale=3, loc="upper left")
+    lim = (0, 60)
+    for ax, xl in (
+        (a, "Observed days to harvest"),
+        (b, "Observed days to harvest (label midpoint)"),
+    ):
+        ax.plot(lim, lim, color="k", lw=0.8, ls=":")
+        ax.set_xlim(lim)
+        ax.set_ylim(-15, 75)
+        ax.set_xlabel(xl)
+    fig.tight_layout()
+    fig.savefig(OUT / "fig_pred_obs.png")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
-    for fn in (fig_pipeline, fig_calendar, fig_m1, fig_m2, fig_xai, fig_gantt, fig_map):
+    for fn in (
+        fig_pipeline,
+        fig_calendar,
+        fig_ablation,
+        fig_m1,
+        fig_m1_calibration,
+        fig_m2,
+        fig_pred_obs,
+        fig_xai,
+        fig_gantt,
+        fig_map,
+    ):
         fn()
         print("ok", fn.__name__)
