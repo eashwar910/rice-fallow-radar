@@ -25,11 +25,11 @@ A per-field pipeline now covers 292,060 fields in two districts of Odisha, easte
 
 ## 1. Introduction
 
-### 1.1 Problem and motivation
-
 India has two main cropping seasons: *kharif*, the monsoon season (June–November), and *rabi*, the dry winter season (November–March). About 11.65 million hectares of kharif rice land, roughly 29% of it, is left fallow (unplanted) through rabi, mostly in the eastern states (Behera et al., 2020; Kumar et al., 2019). These idle fields are called *rice fallows*. Fallowing has a measurable human cost: in the Eastern Gangetic Plains (the river plains of eastern India, Nepal and Bangladesh) it raised the probability of household food insecurity by 15 percentage points (Narayanarao et al., 2026). Odisha, a coastal state in eastern India on the Bay of Bengal, alone holds 2.0–2.2 million hectares of rice fallow each year (Chandna & Mondal, 2020).
 
 Much of this land could grow a winter *pulse* (an edible legume crop) such as lentil or black gram (a small black bean widely eaten in India as dal, a lentil stew) on the moisture left after rice, but that moisture declines quickly around harvest (Subrahmaniyan et al., 2023). Seed is either broadcast into the standing rice just before harvest (*relay sowing*) or placed into unploughed soil just after it (*zero-till sowing*). Relay-sown lentil has yielded as well as or better than lentil sown after harvest (Malik et al., 2016).
+
+## 2. Problem and Motivation
 
 Each field's opportunity therefore has two edges. It opens when the field is harvested and workable, which waterlogged coastal lowlands often are not. It closes when the soil becomes too dry, which happens fastest on uplands (A. Srivastava et al., 2025).
 
@@ -44,17 +44,13 @@ The project's position is that producing this forecast per field is a machine-le
 
 These four problems are the computer-science core of the project, and this report keeps them in front of the agronomy.
 
-### 1.2 Structure of this report
+## 3. Aims and Objectives
 
-Section 2 states the aim, objectives and research questions. Section 3 reviews related work. Section 4 describes the data actually obtained, including where it differs from what was assumed, and Section 5 the system design and leakage control. Sections 6 and 7 report the two components built so far: the harvest forecaster (M1) and its transfer to Odisha (M2). Section 8 summarises progress and evaluates it critically, Section 9 presents the revised plan, Section 10 covers professional and ethical issues, and Section 11 concludes.
-
-## 2. Aims and Objectives
-
-### 2.1 Aim
+### 3.1 Aim
 
 The aim, as submitted, is to develop and evaluate a transferable, explainable machine-learning system that forecasts when each field in two Odisha districts can be sown with a winter pulse. Table 1 restates the objectives. O1 is primary; O2 and O3 are extensions.
 
-### 2.2 Objectives and research questions
+### 3.2 Objectives and research questions
 
 **Table 1**
 *Objectives, Research Questions and Status at the Interim Point*
@@ -65,53 +61,53 @@ The aim, as submitted, is to develop and evaluate a transferable, explainable ma
 | O2 Window and ranking | RQ2a: Does the two-edged window match observed field state better than a fixed 1 Nov–15 Dec window? RQ2b: Does PU ranking find fields that later grew a winter crop better than soil-moisture classes? | Not started (planned Dec–Feb) |
 | O3 System and evaluation | RQ3: Using only data available at each weekly issue date of 2026–27, how closely do alerts match what was observed? | Replay protocol frozen; data-availability rules implemented and tested; replay Feb–Mar |
 
-## 3. Background and Related Work
+## 4. Background and Related Work
 
-### 3.1 Mapping rice fallows
+### 4.1 Mapping rice fallows
 
 Existing work on rice fallows is retrospective and does not learn from what farmers actually grew. Chandna and Mondal (2020) mapped Odisha's fallows from Sentinel-1 and Landsat-8 at 84–85% accuracy. A. K. Srivastava et al. (2023) mapped the fallows of Assam, a state in north-east India, at 92.6% accuracy and identified 0.88 million hectares as suitable by soil moisture. Suitability is still scored with fixed moisture classes (A. Srivastava et al., 2025) or with expert-weighted multi-criteria analysis checked only against district statistics (Singh et al., 2021). None of this work forecasts.
 
-### 3.2 Forecasting crop events from satellite time series
+### 4.2 Forecasting crop events from satellite time series
 
 Synthetic-aperture radar (SAR) suits monsoon rice because it sees through cloud, and its backscatter tracks the flooding and canopy growth of paddy (Singha et al., 2019; Torres et al., 2012). For classifying satellite image time series, temporal convolutional networks outperformed random forests and recurrent networks (Pelletier et al., 2019), but forecasting a future event is less studied.
 
 The closest work is from irrigated Australian rice. Brinkhoff et al. (2025) forecast field grain moisture, and hence harvest date, from Sentinel-2 and weather with a root-mean-square error of about 6.5 days. Jha et al. (2025) predicted rice phenological stages from remote sensing and weather; both systems now run operationally (Brinkhoff et al., 2026). Mimić et al. (2025) used Sentinel-1 with an LSTM to detect and predict harvest for Serbian crops.
 
-The SICKLE dataset (Sani et al., 2024) provides field-recorded harvest dates for smallholder rice in Tamil Nadu with multi-sensor imagery. Its benchmark task is estimating the date from a full season of imagery, not forecasting it. Its published harvest-date baselines (8.7 days MAE for a Sentinel-1 3-D U-Net) are therefore hindcasts: they see scenes after harvest and are validated on a split that leaks spatially (Section 4.3). They are an optimistic upper reference, not a target a 7–21-day forecaster must beat.
+The SICKLE dataset (Sani et al., 2024) provides field-recorded harvest dates for smallholder rice in Tamil Nadu with multi-sensor imagery. Its benchmark task is estimating the date from a full season of imagery, not forecasting it. Its published harvest-date baselines (8.7 days MAE for a Sentinel-1 3-D U-Net) are therefore hindcasts: they see scenes after harvest and are validated on a split that leaks spatially (Section 5.3). They are an optimistic upper reference, not a target a 7–21-day forecaster must beat.
 
-### 3.3 Cross-region transfer and uncertainty under shift
+### 4.3 Cross-region transfer and uncertainty under shift
 
 Models transferred across regions degrade, partly because crop calendars shift. TimeMatch estimates that temporal shift and uses it to pseudo-label the target region (Nyborg et al., 2022), building on the pseudo-labelling idea of Lee (2013). Climate-indicator correction raised cross-region crop-classification accuracy by over 11% (Wang et al., 2025). Both methods classify crop type rather than regress a date.
 
 Conformalised quantile regression (CQR) produces prediction intervals with finite-sample coverage guarantees, provided calibration and test data are exchangeable (Romano et al., 2019). A change of region breaks exchangeability. Weighted conformal prediction can restore coverage under covariate shift (Tibshirani et al., 2019), but it needs a density ratio between domains that is hard to estimate for long time series, so this project recalibrates on a small set of target labels. Conformal guarantees are also marginal; Mondrian (group-conditional) conformal prediction calibrates within strata so coverage holds per group (Vovk, 2012).
 
-### 3.4 Explainability as a diagnostic
+### 4.4 Explainability as a diagnostic
 
-SHAP (Lundberg & Lee, 2017) and integrated gradients (Sundararajan et al., 2017) attribute a prediction to its inputs; for tree ensembles, TreeSHAP computes exact Shapley values in polynomial time (Lundberg et al., 2020). Attributions are only useful if faithful to the model. Deletion (region-perturbation) tests check this by removing the top-ranked inputs first and measuring how far the output moves, compared with removing inputs at random (Samek et al., 2017). No study found so far uses these tools to diagnose transfer failure; Section 7.4 does.
+SHAP (Lundberg & Lee, 2017) and integrated gradients (Sundararajan et al., 2017) attribute a prediction to its inputs; for tree ensembles, TreeSHAP computes exact Shapley values in polynomial time (Lundberg et al., 2020). Attributions are only useful if faithful to the model. Deletion (region-perturbation) tests check this by removing the top-ranked inputs first and measuring how far the output moves, compared with removing inputs at random (Samek et al., 2017). No study found so far uses these tools to diagnose transfer failure; Section 8.4 does.
 
-### 3.5 Positive-unlabelled learning
+### 4.5 Positive-unlabelled learning
 
 Positive-unlabelled (PU) learning trains a classifier from confirmed positives and unlabelled data (Elkan & Noto, 2008). The non-negative risk estimator of Kiryo et al. (2017) stops flexible models from driving the estimated risk below zero; Bekker and Davis (2020) survey class-prior estimation; Desloires et al. (2022) applied PU learning to crop mapping. Here the assumption that labelled positives are a random sample of all positives is known to fail, because seed access, labour and irrigation decide which fields get sown (Narayanarao et al., 2026). This is Phase 4 work.
 
-### 3.6 What has changed since the proposal
+### 4.6 What has changed since the proposal
 
 Four lessons from the project's own data now shape the argument:
 
-1. **Calendar baselines are strong.** On SICKLE a calendar-only model beats every satellite feature set (Section 6), so remote sensing must be judged against the calendar, not against nothing.
-2. **Optical can beat radar.** In Odisha, harvest leaves almost no Sentinel-1 signature at the available 12-day revisit, while Sentinel-2 shows it clearly (Section 7.3).
-3. **Label noise limits what can be measured.** Interval-valued labels move measured coverage by about 10 percentage points (Section 5.3).
-4. **The calendar shift is large and visible to attribution.** Source and target harvest calendars differ by about two months (Figure 2), and attribution locates the resulting failure in one feature (Section 7.4).
+1. **Calendar baselines are strong.** On SICKLE a calendar-only model beats every satellite feature set (Section 7), so remote sensing must be judged against the calendar, not against nothing.
+2. **Optical can beat radar.** In Odisha, harvest leaves almost no Sentinel-1 signature at the available 12-day revisit, while Sentinel-2 shows it clearly (Section 8.3).
+3. **Label noise limits what can be measured.** Interval-valued labels move measured coverage by about 10 percentage points (Section 6.3).
+4. **The calendar shift is large and visible to attribution.** Source and target harvest calendars differ by about two months (Figure 2), and attribution locates the resulting failure in one feature (Section 8.4).
 
-## 4. Data and Study Design
+## 5. Data and Study Design
 
-### 4.1 Study area
+### 5.1 Study area
 
 The two Odisha *districts* (an administrative unit below the state, comparable to a Malaysian district) were chosen to cover both edges of the sowing window (A. Srivastava et al., 2025):
 
 - **Bolangir**, in the western uplands, where lack of irrigation keeps land fallow and the dry edge dominates;
 - **Baleswar** (also spelled Balasore), on the coastal plain, where waterlogging delays sowing and the wet edge dominates.
 
-The source region is the Cauvery delta in Tamil Nadu, the irrigated river delta of the Cauvery (Kaveri) river, where SICKLE was collected. Its main rice crop, called *samba*, is grown September–February under canal irrigation that is released on a fixed schedule. That scheduling turns out to matter a great deal (Section 6.4). Figure 2 shows the consequence: Odisha harvests in November–December, Tamil Nadu in January–March.
+The source region is the Cauvery delta in Tamil Nadu, the irrigated river delta of the Cauvery (Kaveri) river, where SICKLE was collected. Its main rice crop, called *samba*, is grown September–February under canal irrigation that is released on a fixed schedule. That scheduling turns out to matter a great deal (Section 7.4). Figure 2 shows the consequence: Odisha harvests in November–December, Tamil Nadu in January–March.
 
 ![Figure 1](figures/fig1_study_area.png)
 
@@ -121,7 +117,7 @@ The source region is the Cauvery delta in Tamil Nadu, the irrigated river delta 
 
 **Figure 2.** *Harvest dates in the source region (SICKLE, Sep–Feb season) and the target region (Odisha hand labels, 2025–26). The two calendars barely overlap.*
 
-### 4.2 Feasibility checks before building
+### 5.2 Feasibility checks before building
 
 Phase 0 tested each data assumption in the proposal before any pipeline code was written (Table 2). Three results changed the plan: the Sentinel-1 revisit is 12 days rather than 6 since Sentinel-1B failed; NISAR soil moisture starts only in October 2025, so it can serve the 2026–27 replay but not training; and reducing coarse weather rasters once per field is 30 times more expensive than reducing them once per pixel and joining locally.
 
@@ -142,7 +138,7 @@ Phase 0 tested each data assumption in the proposal before any pipeline code was
 
 The last row needs a domain explanation. Rice is usually *transplanted*: seedlings raised in a nursery are moved into a flooded field, which radar sees as a sharp drop in backscatter. In *direct seeding*, seed is sown straight into the field, often followed by *beushening* (cross-ploughing the young crop once rainwater ponds), which leaves a weaker flood signal.
 
-### 4.3 SICKLE: what the release actually contains
+### 5.3 SICKLE: what the release actually contains
 
 The proposal described SICKLE as 388 Tamil Nadu plots with field-recorded harvest dates. A profiling script found a different picture:
 
@@ -169,7 +165,7 @@ Output: group id g(p) for every plot p
 
 The result is 43 groups, the largest holding 9% of samples. Nine groups (64 samples) are locked as a final test set; the other 34 groups (255 samples) form the development split.
 
-### 4.4 What the SICKLE sensors show at harvest
+### 5.4 What the SICKLE sensors show at harvest
 
 Before modelling, per-plot radar and optical series were extracted from SICKLE's image patches to check whether harvest is visible at all (Table 3).
 
@@ -186,13 +182,13 @@ Before modelling, per-plot radar and optical series were extracted from SICKLE's
 
 Two lessons followed. Optical decline begins before harvest, so Sentinel-2 is forecast signal and not only detection signal. And harvest in the monsoon season is hidden from both sensors, because monsoon harvests leave a wet field. One data trap was also found: where two Sentinel-2 tiles overlap, the same acquisition ships twice, double-counting scenes for 121 of 305 samples; a de-duplication step keeps the less-clouded copy.
 
-### 4.5 Field registry
+### 5.5 Field registry
 
 The unit of analysis is the field polygon from Fields of The World (FTW; Kerner et al., 2025). Beyond the checks in Table 2, one finding reshaped the registry: **the FTW file stacks two years of predictions.** 41–53% of polygons ≥ 0.1 ha overlapped another, and every overlap was between the 2024 and 2025 layers, never within one. Only the 2025 layer is kept (D-026). This also means the earlier visual checks were made on a doubled map, so their verdict was pessimistic.
 
 The final registry holds **292,060 fields** (Bolangir 159,005; Baleswar 133,055) covering 71,292 ha, with median areas of 0.16–0.17 ha. Each field has a stable identifier hashed from its geometry and a 5 km block identifier for spatial splitting. The cropland fraction was computed locally from cached raster windows in 11 seconds rather than about 550 Earth Engine requests, and matched the Earth Engine values within 0.01 for 91% of fields.
 
-### 4.6 Odisha hand-labelled test set
+### 5.6 Odisha hand-labelled test set
 
 There are no public harvest-date labels for kharif rice in the study districts, so a test set was made by hand under a protocol written before labelling began (`docs/LABELLING_PROTOCOL.md`). Visual interpretation of imagery is a standard way to build reference data in remote sensing (Olofsson et al., 2014).
 
@@ -217,7 +213,7 @@ There are no public harvest-date labels for kharif rice in the study districts, 
 
 Three findings matter for every later result. The labeller is the main source of imprecision, so the honest floor on Odisha errors is about 6–9 days, not the 2.3-day half-width of a typical interval. Bolangir is harder to label (24 of the 33 "cannot tell" calls). The rice tick is unreliable, so a three-annotator re-tick is planned (D-029). Finally, the labelling standard drifted: the queue was in seeded random order, yet all 13 "not rice" calls fall in its first 57 rows, and both status disagreements in the repeat pairs are early "not rice" calls that became usable labels on the blind second pass. This is a property of the labeller, not of the fields, and it is a further reason for multiple annotators. The locked/free split was assigned from a seeded configuration before any model saw a label.
 
-### 4.7 CSISA survey data
+### 5.7 CSISA survey data
 
 The Cereal Systems Initiative for South Asia (CSISA), an international research programme, published farmer surveys of rice practices for 2017 and 2018 (Ajay et al., 2021, 2022). The proposal set them aside, believing the 2018 survey truncated coordinates to about 1 km. Re-examination showed that belief was backwards: 2017 is the coarse year, while 2018 carries coordinates to three decimal places (about 110 m), stored in two columns with empty headers. All 185 Balasore farmers fall inside the Baleswar registry.
 
@@ -239,7 +235,7 @@ An external review had computed Odisha crop-calendar statistics from these files
 
 CSISA now has two provisional roles (D-033): an Odisha crop-calendar prior, giving a zero-shot "Odisha-calendar" baseline of one harvest date per district, and an independent secondary test set of 118 Balasore survey cells. The files carry no licence, so only group-level statistics are reported and every CSISA result is marked provisional.
 
-### 4.8 Satellite and weather inputs
+### 5.8 Satellite and weather inputs
 
 **Table 6**
 *Inputs Used So Far*
@@ -251,11 +247,11 @@ CSISA now has two provisional roles (D-033): an Odisha crop-calendar prior, givi
 | CHIRPS (Funk et al., 2015) | Rainfall | SICKLE: per 110 km tile (D-027), as coordinates are withheld |
 | ERA5-Land (Muñoz-Sabater et al., 2021) | Temperature, evaporation | As above |
 | FTW (Kerner et al., 2025) | Field polygons | 2025 layer, ≥ 0.1 ha |
-| NISAR, SMAP, AlphaEarth | Not yet used | Needed for M3/M4 (Section 9) |
+| NISAR, SMAP, AlphaEarth | Not yet used | Needed for M3/M4 (Section 10) |
 
-## 5. System Design and Implementation
+## 6. System Design and Implementation
 
-### 5.1 Pipeline
+### 6.1 Pipeline
 
 For any set of fields and any issue date (`as_of`, the date a forecast is made), the pipeline produces a feature table using only data that existed on that date (Figure 3). Heavy raster work runs in Google Earth Engine on the noncommercial tier, pulled as per-field tables with chunked, resumable `computeFeatures` calls. Modelling runs locally with Python 3.12, LightGBM (Ke et al., 2017), scikit-learn and SHAP. The environment is pinned with a `uv` lockfile; linting and 52 tests run on every push through GitHub Actions; study areas, label splits and model arm lists live in versioned configuration files.
 
@@ -263,7 +259,7 @@ For any set of fields and any issue date (`as_of`, the date a forecast is made),
 
 **Figure 3.** *System pipeline. Solid boxes are built and evaluated; dashed boxes are planned.*
 
-### 5.2 Leakage control, enforced in code
+### 6.2 Leakage control, enforced in code
 
 Leakage is the easiest way for a satellite forecasting study to produce results that are quietly too good. Every source has a publication lag, and the feature builder only reads observations that would have been published by `as_of` (Algorithm 2, Table 7).
 
@@ -298,9 +294,9 @@ Five leakage checks run in CI. Each "poisons" an input the row must not see and 
 4. a value is usable only after its publication lag, and any date on or after 1 June 2026 is refused outside replay mode;
 5. any aggregation across issue dates reads only issue dates at or before the row's own.
 
-Two implementation lessons are worth recording. First, the checks were originally **not running in CI at all**: they read SICKLE data, which is never committed, so on a fresh clone they skipped silently and CI stayed green. They were rewritten on synthetic data and *mutation-tested*: deliberately injecting a three-day weather leak, a six-day radar leak or an unsorted pooling step turns the suite red. Second, check 5 exists because it caught a real bug. The first implementation of temporal pooling (Section 6.3) added predictions in table order to dates in sorted order, so most pooled values belonged to the wrong issue date. The headline error moved by only tenths of a day; a synthetic test in which pooling had to be a no-op failed immediately.
+Two implementation lessons are worth recording. First, the checks were originally **not running in CI at all**: they read SICKLE data, which is never committed, so on a fresh clone they skipped silently and CI stayed green. They were rewritten on synthetic data and *mutation-tested*: deliberately injecting a three-day weather leak, a six-day radar leak or an unsorted pooling step turns the suite red. Second, check 5 exists because it caught a real bug. The first implementation of temporal pooling (Section 7.3) added predictions in table order to dates in sorted order, so most pooled values belonged to the wrong issue date. The headline error moved by only tenths of a day; a synthetic test in which pooling had to be a no-op failed immediately.
 
-### 5.3 The evaluation protocol and its freeze
+### 6.3 The evaluation protocol and its freeze
 
 The proposal committed to freezing the evaluation protocol on 30 November 2026, before any 2026–27 imagery could influence a model. It was frozen on 26 November as the git tag `protocol-v1` (D-035). It fixes the primary success criterion, the interval-scoring rules, the leakage checks, the secondary CSISA test set, the order of operations for M2, and the 2026–27 replay: 13 Tuesday issue dates from 3 November 2026 to 26 January 2027.
 
@@ -318,15 +314,15 @@ The drafted rule would have flattered MAE by 1.6 days, enough to decide the obje
 
 Two transfer choices were also registered before any Odisha score: Odisha kharif is mapped to SICKLE's September–February season, and Odisha radar features use descending passes only, since 96% of SICKLE's radar scenes are descending. **Disclosure:** CSISA's Odisha transplanting spreads (Table 5) were computed seven days before the freeze and pointed against one pre-registered prediction, which was kept unchanged (D-034).
 
-## 6. Component 1 (M1): Harvest Forecaster on SICKLE
+## 7. Component 1 (M1): Harvest Forecaster on SICKLE
 
-### 6.1 Task formulation
+### 7.1 Task formulation
 
 Every week, for every field not yet harvested, M1 predicts the number of days until harvest. Rows are built on a weekly grid of issue dates, and the proposal's 7/14/21-day horizons are scored as lead-time buckets (4–10, 11–17 and 18–24 days); building rows at exactly "harvest minus *h*" would have made the target a constant. M1 assumes the field is still standing; deciding that is the harvest detector's job.
 
 The development table has 2,745 rows from 305 samples. Every confidence interval is a 95% bootstrap over neighbour groups, not rows (Efron & Tibshirani, 1993), because rows from one plot are not independent.
 
-### 6.2 Baselines and a negative result
+### 7.2 Baselines and a negative result
 
 The two baselines promised in the proposal came first. The **seasonal mean** (average harvest date per season) scores **12.0 days** MAE [9.9, 14.3]. The **radar phenology rule** (harvest at a fixed lag after the VH backscatter peak) scores **17.1 days** [16.1, 18.2] and *loses* to the calendar. The reason is informative: the Cauvery delta grows two or three crops a year, so searched over 120 days the highest VH value is often the *previous* crop's canopy (31.8 days); restricting the search to 45 days helps, but not enough.
 
@@ -349,13 +345,13 @@ LightGBM, a gradient-boosted decision-tree library that handles missing values n
 
 A correlation screen before training had already hinted at this: the cumulative heat sum since season start (ρ = 0.75 with lead) and days since season start (0.64) dwarfed every sensor feature, and among optical features only *changes* in NDVI correlated with lead (|ρ| ≈ 0.3–0.37), not absolute greenness, which varies by plot and variety. Every arm beats the seasonal mean by about 4.6 days, but the best arm contains **no satellite data**, and no arm that adds satellite data separates from it. The sensors are not uninformative: with no calendar at all they reach 7.86 days, statistically indistinguishable from the calendar's 7.41. Two independent information sources reach the same accuracy, and combining them adds nothing. The calendar-only arm is the control that makes this interpretable; without it, "58 features score 7.85 days against a 12.0-day baseline" would have read as evidence that remote sensing works.
 
-Figure 4 shows the same comparison with confidence intervals: every interval overlaps the calendar's, and pooling (Section 6.3) shifts every arm left by a similar amount.
+Figure 4 shows the same comparison with confidence intervals: every interval overlaps the calendar's, and pooling (Section 7.3) shifts every arm left by a similar amount.
 
 ![Figure 4](figures/fig_m1_ablation.png)
 
 **Figure 4.** *M1 feature-set ablation on the SICKLE development split, all leads, with 95% group-bootstrap intervals. Orange: single-date model; blue: with temporal pooling; grey: non-learned baselines. Dotted line: the proposal's 7-day target.*
 
-### 6.3 Improving the point model
+### 7.3 Improving the point model
 
 The follow-up work asked why the null occurs before trying to beat it (Table 10).
 
@@ -407,7 +403,7 @@ The resulting point model (D-030) uses four calendar features (days since season
 
 **Figure 5.** *M1 error by forecast horizon on the SICKLE development split, with 95% group-bootstrap intervals. Pooling helps every feature set; the calendar-only model with pooling is best.*
 
-### 6.4 Why the satellite cannot help in the Cauvery delta
+### 7.4 Why the satellite cannot help in the Cauvery delta
 
 Two analyses explain the null and turn it into a testable prediction.
 
@@ -428,7 +424,7 @@ Two analyses explain the null and turn it into a testable prediction.
 
 Transplanting dates in the delta vary with a standard deviation of only 10.0 days because irrigation is centrally scheduled, so there is little timing variation for a satellite to see. The conclusion is recorded in D-031: harvest date in the Cauvery delta is determined by variety and transplanting date, neither observable from orbit and neither varying much there. This yields a falsifiable prediction for Odisha, which is *rainfed* (watered by rain alone, without irrigation), so the monsoon should spread transplanting by weeks. The protocol pre-registered that **Odisha's transplanting-date spread would be materially larger than SICKLE's 10 days**, with a falsification line at 15 days, measured before any Odisha harvest model was tuned.
 
-### 6.5 Calibrated intervals
+### 7.5 Calibrated intervals
 
 M1 publishes 90% intervals using CQR (Romano et al., 2019). The intuition: fit models for the 5th and 95th percentiles, measure on held-out data how often they miss, and widen or narrow both bounds by the amount needed to hit 90% on that held-out set. Pooling creates a problem for conformal calibration: a forecast averaging one estimate and one averaging nine have different error distributions, so they are not exchangeable. The conformal offset is therefore calibrated separately per accumulation stratum, a Mondrian design (Algorithm 4; Vovk, 2012; D-032).
 
@@ -464,9 +460,9 @@ More importantly, **the width is a property of the task, not the method.** The 9
 
 **Figure 6.** *M1 interval variants by horizon: (a) coverage of the 90% interval with 95% bootstrap CIs, shaded ±5-point tolerance; (b) mean width. Per-stratum calibration is the only variant that is both near nominal and narrowest; its 7-day coverage is the visible shortfall.*
 
-## 7. Component 2 (M2): Transfer from Tamil Nadu to Odisha
+## 8. Component 2 (M2): Transfer from Tamil Nadu to Odisha
 
-### 7.1 Testing the pre-registered prediction
+### 8.1 Testing the pre-registered prediction
 
 Following the frozen order of operations, the first M2 step measured the spread of transplanting-flood dates across 2,000 sampled registry fields per district (Algorithm 5).
 
@@ -495,7 +491,7 @@ The spread is summarised with a robust standard deviation (scaled median absolut
 
 Two artefacts are disclosed alongside it. The 12-day single-track revisit quantises the robust statistic (note the repeated 17.8). And 31% of Bolangir's detections fall on the first acquisition, on dry pre-monsoon soil; dropping them leaves the pooled spread at 19.3 days, so the verdict does not depend on the artefact. CSISA reports a much smaller spread for Baleswar (5.7 days), but the two measure different things: farmer-recalled dates on transplanted fields in 36 villages in 2018, against radar-observed floods across the registry in 2025.
 
-### 7.2 Zero-shot transfer and where it fails
+### 8.2 Zero-shot transfer and where it fails
 
 Zero-shot arms (trained on SICKLE only, applied to Odisha unchanged) were developed on the free 40% of Odisha labels (61 fields, 499 forecast rows) and scored by midpoint MAE (Table 15).
 
@@ -515,13 +511,13 @@ Zero-shot arms (trained on SICKLE only, applied to Odisha unchanged) were develo
 
 Four things stand out. The SICKLE seasonal mean misses by 64 days: that is the size of the calendar shift (Figure 2). The calendar model's all-lead score of 10.2 days flatters it, because at the proposal's horizons it forecasts about three weeks late for every field and loses to a single CSISA district date. Coverage of its interval falls to 78.6%, and to 13% at seven days, because the interval keeps its SICKLE width while its centre moves three weeks late. Finally, mapping Odisha to other SICKLE seasons (a recorded sensitivity, never selected) gives 13.7–36.3 days.
 
-The most informative result came from taking the clock away. Every arm that includes days-since-season-start forecasts about three weeks late, whether or not it also sees radar; arms without the clock have a bias of only −3 to −4 days. The radar peak rule, worst on SICKLE, is best in Odisha. Where planting is scheduled, the calendar wins; where the monsoon spreads it, the canopy curve does. This is D-031 confirmed from the model side. Section 7.4 shows why adding radar to the calendar model changes nothing: trained where the clock predicts harvest almost perfectly, the trees learned to ignore the sensors whenever the clock is present.
+The most informative result came from taking the clock away. Every arm that includes days-since-season-start forecasts about three weeks late, whether or not it also sees radar; arms without the clock have a bias of only −3 to −4 days. The radar peak rule, worst on SICKLE, is best in Odisha. Where planting is scheduled, the calendar wins; where the monsoon spreads it, the canopy curve does. This is D-031 confirmed from the model side. Section 8.4 shows why adding radar to the calendar model changes nothing: trained where the clock predicts harvest almost perfectly, the trees learned to ignore the sensors whenever the clock is present.
 
-### 7.3 Adaptation
+### 8.3 Adaptation
 
 Four adaptation methods were developed on the free 40%, and the arm list was frozen as the git tag `m2-arms-frozen` before the locked 60% was read (D-036).
 
-**Pseudo-labelling.** The proposal specified a *radar* harvest detector to generate pseudo-labels for unlabelled fields. On the free hand labels, every radar variant missed by 25–37 days, because Odisha VH barely changes at harvest at the available revisit (Table 16). An optical rule on Sentinel-2 NDVI (Algorithm 6), with its threshold selected by a rule written before scoring, reached 8.0 days and dated 98% of fields. It produced pseudo-labels for 579 unlabelled flooded fields outside every labelled block. This is a documented deviation from the proposal, and it introduces a circularity discussed in Section 8.3.
+**Pseudo-labelling.** The proposal specified a *radar* harvest detector to generate pseudo-labels for unlabelled fields. On the free hand labels, every radar variant missed by 25–37 days, because Odisha VH barely changes at harvest at the available revisit (Table 16). An optical rule on Sentinel-2 NDVI (Algorithm 6), with its threshold selected by a rule written before scoring, reached 8.0 days and dated 98% of fields. It produced pseudo-labels for 579 unlabelled flooded fields outside every labelled block. This is a documented deviation from the proposal, and it introduces a circularity discussed in Section 9.3.
 
 ```text
 Algorithm 6  Optical harvest detector (pseudo-labels)
@@ -579,14 +575,14 @@ Four findings follow.
 
 1. **O1's coverage criterion is met only after recalibration** (Figure 8). The SICKLE-calibrated interval covers 81.5% in Odisha (23% at the 7-day horizon); the recalibrated adapted arms sit at 90.3–91.5%. As the proposal anticipated (Tibshirani et al., 2019), conformal coverage does not survive a regional shift on its own. Recalibration over-corrects zero-shot M1 to 96.3% because it widens an interval whose centre is still wrong.
 2. **Hand labels do the work.** Few-shot and in-region-only arms are within 0.2 days of each other, so once 61 Odisha fields are available the SICKLE rows add almost nothing. Without any hand labels, pseudo-labels recover most of the 7-day gap (20.6 → 7.1 days); added *on top of* hand labels, they make things worse (6.6 → 8.2 days all leads).
-3. **A single calendar shift helps at short leads and hurts at long ones.** One offset per district cannot fix a district whose planting is spread by the monsoon, which is the 20.8-day spread of Section 7.1.
+3. **A single calendar shift helps at short leads and hurts at long ones.** One offset per district cannot fix a district whose planting is spread by the monsoon, which is the 20.8-day spread of Section 8.1.
 4. **Bolangir stays harder.** The headline arm's all-lead MAE is 11.4 days in Bolangir against 7.5 in Baleswar. Bolangir is seen by a single radar track against Baleswar's three, has the most direct-seeded rice, and was the harder district to hand-label. The arm that also learns an Odisha clock (few-shot base+S1+S2) evens this out at 6.6 days in each.
 
 ![Figure 8](figures/fig6_m2_coverage.png)
 
 **Figure 8.** *Coverage of the 90% interval on the locked 60%, before and after Odisha recalibration. The shaded band is the proposal's ±5-point tolerance.*
 
-Figure 9 shows the per-row forecasts behind these numbers. Zero-shot M1 forecasts late by about 20 days at short leads (the clock bias of Section 7.2). The few-shot arm removes that bias but forecasts *early*, increasingly so with lead: mean signed error −3.2 days at 0–10 days out, −5.2 at 11–24, −8.3 at 25–40 and −13.5 at 41–60. M1 on SICKLE shows the same shape, more weakly (+0.2 to −6.3 days), so part of the pattern is regression towards the training-set mean lead. This is a residual bias M3 should absorb; it is not visible in the MAE tables.
+Figure 9 shows the per-row forecasts behind these numbers. Zero-shot M1 forecasts late by about 20 days at short leads (the clock bias of Section 8.2). The few-shot arm removes that bias but forecasts *early*, increasingly so with lead: mean signed error −3.2 days at 0–10 days out, −5.2 at 11–24, −8.3 at 25–40 and −13.5 at 41–60. M1 on SICKLE shows the same shape, more weakly (+0.2 to −6.3 days), so part of the pattern is regression towards the training-set mean lead. This is a residual bias M3 should absorb; it is not visible in the MAE tables.
 
 ![Figure 9](figures/fig_pred_obs.png)
 
@@ -594,7 +590,7 @@ Figure 9 shows the per-row forecasts behind these numbers. Zero-shot M1 forecast
 
 On the CSISA Balasore 2018 secondary set (118 cells, 35 villages, τ = 7 days), the few-shot base+S1+S2 arm scores 4.6 / 5.5 / 6.5 days at 7/14/21 days, against 20.6 / 18.2 / 15.3 for zero-shot M1. The Odisha-calendar arm scores 4.4 days there, but it is in-sample (built from this survey). Coverage on this set is saturated by the wide labels, so it tests error, not calibration.
 
-### 7.4 Explainability: locating the failure
+### 8.4 Explainability: locating the failure
 
 The proposal promised attributions that are tested for faithfulness and then used to explain *why* transfer fails. TreeSHAP (Lundberg et al., 2020) was run on the zero-shot base+S1+S2 model, on SICKLE rows and on the free Odisha rows; faithfulness was checked with a deletion test (Algorithm 7).
 
@@ -624,7 +620,7 @@ Output: SHAP-order and random-order curves; their areas (AOPC)
 | Delete each row's top feature: 21-day MAE | — | +5.7 d worse |
 | 15-day reporting latency on every scene: 7-day MAE | 6.14 → 6.32 d | gap shrinks ~1.7 d at every horizon |
 
-SHAP splits each forecast into additive contributions, one per feature, that sum to the difference between that forecast and the average forecast; a signed contribution of +17 days means that feature alone pushes the forecast 17 days later. **Attribution.** The clock's signed contribution flips from −12.1 days on SICKLE to +17.0 days on Odisha: that is the three-week bias of Section 7.2, located in one feature (Figure 10a). **Faithfulness.** Removing features in SHAP order moves the forecast four to five times further than removing them at random, so the attributions are faithful to the model (Figure 10b). **Intervention.** Deleting each Odisha row's single top-ranked feature cuts the 7-day error by 10.7 days, but raises the 21-day error, showing the clock still carries useful information at long leads.
+SHAP splits each forecast into additive contributions, one per feature, that sum to the difference between that forecast and the average forecast; a signed contribution of +17 days means that feature alone pushes the forecast 17 days later. **Attribution.** The clock's signed contribution flips from −12.1 days on SICKLE to +17.0 days on Odisha: that is the three-week bias of Section 8.2, located in one feature (Figure 10a). **Faithfulness.** Removing features in SHAP order moves the forecast four to five times further than removing them at random, so the attributions are faithful to the model (Figure 10b). **Intervention.** Deleting each Odisha row's single top-ranked feature cuts the 7-day error by 10.7 days, but raises the 21-day error, showing the clock still carries useful information at long leads.
 
 ![Figure 10](figures/fig7_xai.png)
 
@@ -632,11 +628,11 @@ SHAP splits each forecast into additive contributions, one per feature, that sum
 
 **Testing the proposal's hypothesis.** The proposal hypothesised that Tamil Nadu models rely on soil drying after irrigation stops 10–15 days before harvest, so masking that period should shrink the 7-day transfer gap. The masking ablation was redesigned before use: masking the 15 days before the *true* harvest leaks the date through the edge of the gap, so that version was discarded before any result was used. The redesign applies a 15-day reporting latency to every scene instead. SICKLE's 7-day error barely moves, and the transfer gap shrinks by a similar amount at *every* horizon. **The hypothesis is not supported**: Tamil Nadu models do not lean on the final fortnight, and the 7-day gap is caused by the clock.
 
-## 8. Current Progress and Reflection
+## 9. Current Progress and Reflection
 
-### 8.1 Progress against the plan
+### 9.1 Progress against the plan
 
-The proposal committed to "the pipeline and an M1 baseline" by this report. Progress is ahead of that on the primary objective (Table 19). Two parts of the proposal have not been delivered as written: the temporal convolutional network has not been built, and the pseudo-label harvest detector is optical rather than radar. Both are discussed in Sections 7–8.
+The proposal committed to "the pipeline and an M1 baseline" by this report. Progress is ahead of that on the primary objective (Table 19). Two parts of the proposal have not been delivered as written: the temporal convolutional network has not been built, and the pseudo-label harvest detector is optical rather than radar. Both are discussed in Sections 8–9.
 
 **Table 19**
 *Work Completed, by Phase (5 November – 27 November 2026)*
@@ -651,7 +647,7 @@ The proposal committed to "the pipeline and an M1 baseline" by this report. Prog
 | Freeze | 25–26 Nov | `protocol-v1` tag, five leakage tests in CI | Draft scoring rule would have flattered MAE by 1.6 days |
 | P3 M2 | 26 Nov | Spread test, zero-shot, adaptation, XAI, one unlock | The transfer gap is the season clock |
 
-### 8.2 Against the success criteria
+### 9.2 Against the success criteria
 
 **Table 20**
 *Progress Against O1's Success Criteria*
@@ -664,7 +660,7 @@ The proposal committed to "the pipeline and an M1 baseline" by this report. Prog
 
 A 7-day target that a calendar can meet does not, on its own, show that a remote-sensing forecaster works. The protocol therefore adds a like-for-like comparison against the calendar-only arm. This narrows the criterion; it does not replace it, and it is recorded in the decision log.
 
-### 8.3 Threats to validity
+### 9.3 Threats to validity
 
 1. **Possible circularity in the Odisha labels.** Odisha labels, pseudo-labels and the best features all come from Sentinel-2. The headline 7-day error (4.9 days) is *below* the labeller's own self-disagreement (6–9 days), consistent with a model that has partly learned how the labeller reads a green-to-brown transition rather than when harvest happened. The independent farmer-reported CSISA set (4.6 days at 7 days for the comparable arm) partly mitigates this, but it is from another year and its licence is unconfirmed. Planned: a radar-only few-shot arm and the three-annotator re-tick (D-029).
 2. **Small samples.** 33 SICKLE neighbour groups and 61 + 92 Odisha fields give wide bootstrap intervals; "not separated" means not separated at this sample size, not proven equal.
@@ -672,9 +668,9 @@ A 7-day target that a calendar can meet does not, on its own, show that a remote
 4. **Unequal inputs across domains.** SICKLE weather is per 110 km tile because coordinates are withheld, and the two domains use different cloud masks, so part of any transfer gap could be feature quality rather than climate (D-023, D-027).
 5. **Selection optimism.** About 0.2 days of M1's 6.32 came from un-nested choices. M2's headline arm was chosen by a pre-written rule, but the alternative (few-shot base+S1+S2) is better on all-lead error and in Bolangir; both are reported.
 
-### 8.4 Deviations from the proposal
+### 9.4 Deviations from the proposal
 
-- **The temporal CNN has not been built**, so integrated gradients, which need a differentiable model, have not been applied. This is the most visible gap and is scheduled first (Section 9).
+- **The temporal CNN has not been built**, so integrated gradients, which need a differentiable model, have not been applied. This is the most visible gap and is scheduled first (Section 10).
 - **The pseudo-label detector is optical, not radar**, for the measured reason in Table 16.
 - **CSISA has returned** as a calendar prior and secondary test set after D-005 had excluded it.
 - **SICKLE is smaller than stated** (131 plots / 319 seasons with exact dates, not 388 plots).
@@ -682,7 +678,7 @@ A 7-day target that a calendar can meet does not, on its own, show that a remote
 
 Each deviation is recorded in the decision log with its date and reasoning.
 
-### 8.5 Is this a computer-science contribution?
+### 9.5 Is this a computer-science contribution?
 
 The supervisor's main criticism of early drafts was that the project read like agronomy. The results so far are machine-learning findings:
 
@@ -691,11 +687,11 @@ The supervisor's main criticism of early drafts was that the project read like a
 - **Transfer.** A pre-registered, falsifiable prediction was tested before tuning; adapted forecasters recovered the full transfer gap; coverage was measured before and after recalibration.
 - **Explainability.** Attributions were shown to be faithful and then used diagnostically: they located the failure in one feature, an intervention confirmed it, and a named hypothesis from the proposal was rejected.
 
-## 9. Future Work and Revised Plan
+## 10. Future Work and Revised Plan
 
 Progress on O1 is ahead of the proposal timeline, so effort shifts towards completing O1's missing component (the CNN) and starting O2 earlier (Table 21, Figure 11).
 
-Three changes from the proposal's plan follow from the results above. First, the temporal CNN is now a test of a specific question rather than a second model for its own sake: whether a network reading the raw radar and optical sequences can beat the calendar on SICKLE's unique-date plots, where the trees could not, and whether integrated gradients locate the same clock failure as SHAP. Second, a radar-only few-shot arm is added to bound the label circularity of Section 8.3. Third, M3 will take M1's full forecast distribution rather than its point, because the 25-day interval is wider than the sowing window. The SICKLE locked set stays untouched until the CNN's arm list is frozen.
+Three changes from the proposal's plan follow from the results above. First, the temporal CNN is now a test of a specific question rather than a second model for its own sake: whether a network reading the raw radar and optical sequences can beat the calendar on SICKLE's unique-date plots, where the trees could not, and whether integrated gradients locate the same clock failure as SHAP. Second, a radar-only few-shot arm is added to bound the label circularity of Section 9.3. Third, M3 will take M1's full forecast distribution rather than its point, because the 25-day interval is wider than the sowing window. The SICKLE locked set stays untouched until the CNN's arm list is frozen.
 
 **Table 21**
 *Revised Plan, December 2026 – April 2027*
@@ -731,7 +727,7 @@ Three changes from the proposal's plan follow from the results above. First, the
 | No licence reply (SICKLE, CSISA) | Plans assume no reply; CSISA results stay provisional and can be removed without touching the primary test |
 | Replay has no 2026–27 hand labels | Detector-based reference, validated on past labels; optional January labelling |
 
-## 10. Professional, Legal and Ethical Considerations
+## 11. Professional, Legal and Ethical Considerations
 
 **Ethics approval and human participants.** An ethics application was submitted by the 12 November deadline. The project involves no human participants: no farmer or officer is contacted, and alerts are generated but never sent.
 
@@ -743,7 +739,7 @@ Three changes from the proposal's plan follow from the results above. First, the
 
 **Cost.** The budget is RM0–100. All compute runs on Earth Engine's noncommercial tier and a personal laptop.
 
-## 11. Conclusion
+## 12. Conclusion
 
 The primary objective is substantially complete ahead of schedule. The project has a leakage-tested per-field pipeline for two Odisha districts, a hand-labelled target-region test set, an evaluation protocol frozen before the numbers it governs existed, and a harvest forecaster that meets its accuracy target on Tamil Nadu development data.
 
