@@ -20,15 +20,20 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 MM = 72 / 25.4
 FIGDIR = Path(__file__).parent
 MARGIN = 24  # mm, left/right; must match @page below
+VERDANA = "/System/Library/Fonts/Supplemental/Verdana.ttf"
+VERDANA_I = "/System/Library/Fonts/Supplemental/Verdana Italic.ttf"
+FONT = fitz.Font(fontfile=VERDANA)
 CSS = """
 @page { size: A4; margin: 24mm 24mm 22mm; }
-html { font: 10.5pt/1.42 Charter, "Bitstream Charter", Georgia, serif; color: #111; }
-body { margin: 0; text-align: justify; hyphens: auto; }
-p { margin: 0 0 0.65em; orphans: 3; widows: 3; }
+/* Verdana 11pt, 1.5 spacing, ragged right with no hyphenation: words are never split across lines,
+   so text copied out of the PDF pastes back as whole words */
+html { font: 11pt/1.5 Verdana, sans-serif; color: #111; }
+body { margin: 0; text-align: left; hyphens: none; }
+p { margin: 0 0 0.8em; orphans: 3; widows: 3; }
 a { color: inherit; text-decoration: none; }
 h2, h3 { break-after: avoid; text-align: left; hyphens: none; }
-h2 { font-size: 15pt; margin: 1.5em 0 0.5em; }
-h3 { font-size: 11.5pt; margin: 1.2em 0 0.4em; }
+h2 { font-size: 14pt; font-weight: bold; margin: 1.5em 0 0.5em; }
+h3 { font-size: 11pt; font-weight: bold; margin: 1.2em 0 0.4em; }
 h2.newpage { break-before: page; margin-top: 0; }
 ul, ol { margin: 0.2em 0 0.7em; padding-left: 1.6em; }
 li { margin-bottom: 0.25em; }
@@ -47,7 +52,7 @@ code { font: 0.86em Menlo, monospace; background: #f3f3f3; padding: 0 2px; borde
 .titlepage .date { margin-top: 20mm; text-align: center; }
 
 /* abstract + contents */
-h2.abstract { text-align: center; font-size: 13pt; margin-top: 0; }
+h2.abstract { text-align: center; font-size: 14pt; margin-top: 0; }
 .abstract-body { margin: 0 6mm; }
 nav.toc { break-before: page; break-after: page; }
 nav.toc h2 { margin-top: 0; }
@@ -57,11 +62,11 @@ nav.toc h2 { margin-top: 0; }
   transform: translateY(-3px); }
 .toc-e .n { flex: none; width: 7mm; }
 .toc-2 { font-weight: bold; margin-top: 0.7em; }
-.toc-3 { padding-left: 7mm; font-size: 10pt; }
+.toc-3 { padding-left: 7mm; }
 
 /* tables: booktabs style, caption above */
 p.tcap { text-align: center; font-size: 9.5pt; margin: 1em 0 0.35em; break-after: avoid; }
-table { border-collapse: collapse; margin: 0 auto 1.1em; font-size: 8.8pt; line-height: 1.3;
+table { border-collapse: collapse; margin: 0 auto 1.1em; font-size: 8.5pt; line-height: 1.35;
   border-top: 1.4px solid #000; border-bottom: 1.4px solid #000; text-align: left; }
 th { border-bottom: 0.8px solid #000; font-weight: bold; }
 th, td { padding: 3px 7px; vertical-align: top; }
@@ -171,9 +176,9 @@ def stamp(pdf: Path, heads: list) -> None:
     assert len(entries) == len(heads), (len(entries), len(heads))
     outline, h2_start = [], []
     for (pno, y1, target), (lvl, text, _) in zip(entries, heads, strict=True):
-        page, num, size = doc[pno], str(target + 1), 10.5 if lvl == 2 else 10
-        x = page.rect.width - MARGIN * MM - fitz.get_text_length(num, "tiro", size)
-        page.insert_text((x, y1 - 2.2), num, fontsize=size, fontname="tiro")
+        page, num, size = doc[pno], str(target + 1), 11
+        x = page.rect.width - MARGIN * MM - FONT.text_length(num, size)
+        page.insert_text((x, y1 - 3.5), num, fontsize=size, fontname="verd", fontfile=VERDANA)
         outline.append([lvl - 1, text, target + 1])
         if lvl == 2:
             h2_start.append((target, text))
@@ -182,11 +187,13 @@ def stamp(pdf: Path, heads: list) -> None:
             continue
         w, h = page.rect.width, page.rect.height
         n = str(pno + 1)
-        x = (w - fitz.get_text_length(n, "tiro", 9.5)) / 2
-        page.insert_text((x, h - 12 * MM), n, fontsize=9.5, fontname="tiro")
+        x = (w - FONT.text_length(n, 9)) / 2
+        page.insert_text((x, h - 12 * MM), n, fontsize=9, fontname="verd", fontfile=VERDANA)
         sec = [t for s, t in h2_start if s <= pno]
         if sec and pno > max(toc_pages):
-            page.insert_text((MARGIN * MM, 15 * MM), sec[-1], fontsize=8.5, fontname="tiit")
+            page.insert_text(
+                (MARGIN * MM, 15 * MM), sec[-1], fontsize=8, fontname="verdi", fontfile=VERDANA_I
+            )
             page.draw_line((MARGIN * MM, 16.5 * MM), (w - MARGIN * MM, 16.5 * MM), width=0.4)
     doc.set_toc(outline)
     doc.saveIncr()
