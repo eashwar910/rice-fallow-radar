@@ -87,7 +87,7 @@ SHAP (Lundberg & Lee, 2017) and integrated gradients (Sundararajan et al., 2017)
 
 ### 4.5 Positive-unlabelled learning
 
-Positive-unlabelled (PU) learning trains a classifier from confirmed positives and unlabelled data (Elkan & Noto, 2008). The non-negative risk estimator of Kiryo et al. (2017) stops flexible models from driving the estimated risk below zero; Bekker and Davis (2020) survey class-prior estimation; Desloires et al. (2022) applied PU learning to crop mapping. Here the assumption that labelled positives are a random sample of all positives is known to fail, because seed access, labour and irrigation decide which fields get sown (Narayanarao et al., 2026). This is Phase 4 work.
+Positive-unlabelled (PU) learning trains a classifier from known positives and unlabelled data, with no confirmed negatives (Elkan & Noto, 2008). Kiryo et al. (2017) stop flexible models pushing estimated risk below zero. Bekker and Davis (2020) review estimating the share of positives, and Desloires et al. (2022) applied PU learning to crop mapping. PU methods usually assume labelled positives are a random sample of all positives. That fails here: seed access, labour and irrigation decide which fields get sown (Narayanarao et al., 2026). This is Phase 4 work.
 
 ### 4.6 What has changed since the proposal
 
