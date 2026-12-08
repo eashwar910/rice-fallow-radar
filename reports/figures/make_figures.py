@@ -175,21 +175,23 @@ def fig_m1():
     plt.close(fig)
 
 
-def fig_m2():
+M2_ARMS = [
+    ("zero-shot M1", "Zero-shot M1 (calendar)", C["bad"], "o-"),
+    ("Odisha-calendar", "Odisha calendar (CSISA)", C["base"], "s--"),
+    ("shift base+s1+s2", "Shifted clock", C["shift"], "v-"),
+    ("zs s1+s2", "Zero-shot S1+S2 (no clock)", C["sens"], "^-"),
+    ("pseudo base+s1+s2", "Pseudo-labels", C["pseudo"], "D-"),
+    ("few s1+s2", "Few-shot S1+S2 (headline)", C["few"], "o-"),
+]
+
+
+def fig_m2_horizons(arms, out):
     d = pd.read_csv(RUNS / "odisha_m2_final.csv")
     subs = ["lead 7d", "lead 14d", "lead 21d"]
-    arms = [
-        ("zero-shot M1", "Zero-shot M1 (calendar)", C["bad"], "o-"),
-        ("Odisha-calendar", "Odisha calendar (CSISA)", C["base"], "s--"),
-        ("shift base+s1+s2", "Shifted clock", C["shift"], "v-"),
-        ("zs s1+s2", "Zero-shot S1+S2 (no clock)", C["sens"], "^-"),
-        ("pseudo base+s1+s2", "Pseudo-labels", C["pseudo"], "D-"),
-        ("few s1+s2", "Few-shot S1+S2 (headline)", C["few"], "o-"),
-    ]
     fig, ax = plt.subplots(figsize=(6.5, 3.6))
-    for key, lab, col, st in arms:
+    for i, (key, lab, col, st) in enumerate(arms):
         r = d[(d.arm == key) & d.subset.isin(subs)].set_index("subset").loc[subs]
-        off = (arms.index((key, lab, col, st)) - 2.5) * 0.04  # dodge so the CIs don't overlap
+        off = (i - (len(arms) - 1) / 2) * 0.04  # dodge so the CIs don't overlap
         ax.errorbar(
             np.arange(3) + off,
             r.mae,
@@ -211,8 +213,25 @@ def fig_m2():
     ax.set_ylabel("Midpoint MAE (days), 95% CI")
     ax.set_ylim(0, 23)
     ax.legend(frameon=False, fontsize=7, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.18))
-    fig.savefig(OUT / "fig5_m2_horizons.png")
+    fig.savefig(OUT / out)
     plt.close(fig)
+
+
+def fig_m2_v2():
+    """Report Figure 7 plus the two in-region arms (post-hoc view, D-037; arms pre-registered)."""
+    fig_m2_horizons(
+        M2_ARMS
+        + [
+            ("in-region s1+s2", "In-region S1+S2", "#64b5cd", "P-"),
+            ("in-region base+s1+s2", "In-region base+S1+S2", "#da8bc3", "X-"),
+        ],
+        "fig7_v2.png",
+    )
+
+
+def fig_m2():
+    fig_m2_horizons(M2_ARMS, "fig5_m2_horizons.png")
+    d = pd.read_csv(RUNS / "odisha_m2_final.csv")
 
     arms_cov = [
         ("zero-shot M1", "Zero-shot M1"),
@@ -508,6 +527,7 @@ if __name__ == "__main__":
         fig_m1,
         fig_m1_calibration,
         fig_m2,
+        fig_m2_v2,
         fig_pred_obs,
         fig_xai,
         fig_gantt,
