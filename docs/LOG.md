@@ -804,3 +804,23 @@ glance" and "Critical Evaluation" merged into Section 8; section, table and figu
 renumbered. `build_pdf.py` now typesets it like the samples: UoN title page (logo extracted from a
 sample), contents with page numbers, running section headers, booktabs tables with captions above,
 figures at native size with captions below, algorithm boxes, PDF outline.
+
+## 3–17 Dec 2026: interim report submitted, post-hoc controls, reports folder cleared
+
+- The interim report was submitted for the 3 Dec deadline. The final PDF is kept locally as
+  `reports/interim_report.pdf` (gitignored, like the proposal).
+- 8 Dec: **D-037** post-hoc controls on the Odisha locked 60%, computed from saved predictions
+  (`scripts/odisha_m2_posthoc.py`). These are bias, extra paired differences, practical accuracy
+  and pooling CIs. They are post-hoc only and the frozen headline is unchanged. One cuts against
+  it: over all leads, `in-region s1+s2` beats `few s1+s2` by 1.0 d [0.3, 1.9].
+- 17 Dec: the interim-report sources (`interim_report_draft.md`/`.docx`, `interim_fix_data.md`,
+  `build_pdf.py`, `build_docx.py`, `figures/` with `make_figures.py`) were removed from the working tree. They are
+  still in git history at `97351ef` if the figure code is needed for the dissertation.
+  `reports/csisa_calendar_stats.md` stays, because DATA, EVALUATION, DECISIONS and
+  `features/odisha_calendar.py` cite it.
+
+### Next
+
+M1 is overdue: the SICKLE locked-test unlock was planned for about 11 Dec. Decide on the temporal
+CNN (step 4) first, and freeze the M1 arm list before the unlock. After that: the D-029 rice-mask
+re-tick (a prerequisite for M4's positives), then P4.
