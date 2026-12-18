@@ -57,6 +57,16 @@ Everything logged to my Obsidian vault for this repo goes under the project **`r
 - **Never write secrets into the vault or the repo:** Earth Engine key (`~/.config/earthengine/rfr-sa.json`), Earthdata credentials (`~/.netrc`).
 - **Session history:** past Claude Code transcripts for this repo live in `~/.claude/projects/-Users-eashwarsiddha-Documents-UoNM-Year3-FYP-rice-fallow-radar/*.jsonl`. They are not loaded automatically; sessions up to 2026-11-10 are already backfilled as dev logs in the vault.
 
+## End goal: publication *(set 18 Dec 2026)*
+
+Beyond the dissertation, the aim is to **publish this work**. That needs a decent number of experiments and numbers a reviewer cannot pick apart. Weigh every recommendation against that goal:
+
+- **Every headline number comes from data no choice was made on.** That means a sealed test opened once, or nested grouped CV with model selection inside the loop. Re-scoring an opened test set is post hoc: label it so, and never present it as evidence of improvement.
+- **Many experiments, each pre-registered.** Write the candidate list and the decision rule down (DECISIONS.md, a frozen config, a git tag) before running. Report how many comparisons were made, and correct secondary ones for multiplicity.
+- **Report uncertainty and nulls.** Use group/block bootstrap CIs and paired differences. Measure noise floors. Negative and null results are reported, not dropped.
+- **Reproducible.** Seeded runs, tags, and scripts that regenerate every table and figure. Data licences must be confirmed before anything is published (SICKLE and CSISA state none; see D-033).
+- **When choosing between options, prefer the one that makes a result more defensible to a reviewer**, and say what a reviewer would attack.
+
 ## How I'd like Claude to work with me
 
 These are preferences, not constraints.
