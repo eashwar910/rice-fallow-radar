@@ -22,6 +22,8 @@ All four components are built in this project; the methods they use are publishe
 | Success criterion (proposal) | MAE ≤ 7 days at the 14-day horizon on held-out SICKLE years. **Restated 23 Nov (D-030/D-031, `EVALUATION.md` O1): beat the calendar-only arm on the same folds, reported separately on the shared- and unique-harvest-date strata.** An absolute day count cannot distinguish a forecaster from a calendar — 7.41 d was reached with no satellite data at all |
 | Reference point | Brinkhoff et al. (2025): ~6.5 days RMSE with optical data on irrigated Australian rice |
 
+**Result (18 Dec 2026, D-038/D-039):** temporal CNN and LSTM (TempCNN also with self-supervised next-20-days pretraining) were built and lose to the calendar on dev (best 9.36 d vs 6.32). On the SICKLE locked set, scored once: headline `calendar-4+pool` **5.96 d** all leads, **6.87 d at 14 d**, 7.60 d on held-out years; `base+s1+pool` does not beat it on either stratum. Frozen cross-conformal intervals failed (100% / 63.7%); a post-hoc CV+ control gives 96.0% / 92.5%.
+
 **Why these models:** ~350 labelled seasons is small. Gradient-boosted trees are strong on small tabular data; a compact CNN can learn shape features of the backscatter curve without many parameters. An LSTM is the natural comparison because the closest prior work used one.
 
 **Feature ideas worth trying:** rolling slopes and curvature of VH; days since VH peak; cumulative growing degree days; rainfall in last N days; VH/VV ratio trend; fraction of valid pixels (quality flag).

@@ -824,3 +824,29 @@ figures at native size with captions below, algorithm boxes, PDF outline.
 M1 is overdue: the SICKLE locked-test unlock was planned for about 11 Dec. Decide on the temporal
 CNN (step 4) first, and freeze the M1 arm list before the unlock. After that: the D-029 rice-mask
 re-tick (a prerequisite for M4's positives), then P4.
+
+## 18 Dec 2026: M1 finished. Temporal CNN/LSTM, held-out years, split leakage, the SICKLE unlock
+
+Decisions D-038 (build + freeze) and D-039 (unlock + post-hoc). Code: `models/m1_deep.py`,
+`scripts/sickle_m1_{deep,years,split_leakage,unlock,posthoc}.py`, `configs/m1_arms.json`, tag
+`m1-arms-frozen`. One new leakage test (mutation-checked). 53 tests.
+
+- **Deep arms (dev):** TempCNN and LSTM on a causal 5-day S1+S2 grid, quantile head; TempCNN also
+  with self-supervised next-20-days pretraining on 600 unlabelled Odisha fields + its own SICKLE
+  training windows. Best 9.36 d raw / 9.93 d pooled vs the headline's 6.32. On identical sensor
+  inputs trees and networks tie (~0.5 d); the networks fail to use the clock. Pretraining −0.90 d
+  [−1.57, −0.23] on dev, **not replicated on locked**.
+- **Held-out years (dev):** headline 7.07 / 8.07 d (year / year × group), 6.41 / 7.62 at 14 d.
+  Sensors get worse under a year shift (+1.5 to +2.4 d vs the clock).
+- **Split leakage (dev):** random rows flatter `base+s1` by 2.7 d and flip the M1 conclusion
+  (sensors 4.80 d "beat" the clock's 6.35); plot/sample grouping flatters by 0.4–1.1 d.
+  Good dissertation figure.
+- **Locked set, scored once:** headline **5.96 d** all leads, **6.87 d at 14 d** (7.60 d on held-out
+  years); sensors do not beat the clock on either stratum (unique −0.41 [−1.23, +0.21]). Frozen
+  intervals failed (100% / 63.7%); the post-hoc fold-model (CV+) control gives 96.0% / 92.5% at ~21.5 d.
+- Torch + LightGBM segfault together on macOS (two libomp); scripts pin `OMP_NUM_THREADS=1`.
+
+### Next
+
+M1 is done apart from the write-up. Optional, diagnostic only: integrated gradients on the TempCNN
+over the Odisha free 40%. Then the D-029 rice-mask re-tick (M4's prerequisite), then P4.

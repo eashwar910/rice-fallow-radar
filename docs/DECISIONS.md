@@ -303,3 +303,29 @@ Also fixed in the freeze: crossed conformal intervals collapse to their centre (
 **Why:** the proposal and D-006 promised a temporal CNN, and an M1 claim made only with trees invites "a model that learns its own features would find the signal". The years and leakage checks were promised in the proposal (O1's wording) and D-022 and were never run. Freezing the arm list, headline and unlock rules before the one unlock is the same discipline as `m2-arms-frozen` (D-036). Nothing in a *(v1)* section of `EVALUATION.md` changes: these are added arms and the unlock mechanics v1 left unspecified (D-035's revisit clause).
 **Cost to know about:** (a) architectures are fixed, not tuned, so "a tuned network might do better" stays open; (b) **D-024's revisit clause** ("deep models far behind LightGBM") is judged *not* to fire: on identical sensor inputs the gap is ~0.5 d, and pretraining — which already brings in unlabelled data — recovers only ~0.9 d, so label starvation does not explain the deficit; the weak-label ablation stays named future work; (c) the CNN cannot enter M2's confirmatory table, because the Odisha locked 60% was spent at D-036; integrated gradients on the free 40% remains possible as diagnosis only; (d) torch and LightGBM each load their own libomp on macOS and segfault together, so the scripts that use both pin `OMP_NUM_THREADS=1`; (e) with 9 locked groups every locked CI is approximate, and the 2019/2020 locked year split has 32 samples a side.
 **Revisit if:** a tuned or calendar-as-channel network beats `base+s1+s2+pool` on dev (it could then only be scored on a new season, never the spent locked sets).
+
+### D-039 · 18 Dec 2026 · SICKLE locked set scored once; the frozen interval rule failed and a CV+ control is recorded post-hoc
+**What happened.** `scripts/sickle_m1_unlock.py` ran once at tag `m1-arms-frozen` (64 samples, 9 neighbour groups, 27 plots, 576 rows; log `runs/sickle_m1_locked.log`). Results, MAE in days with 95% CI over the 9 groups:
+
+| arm | all leads | 7 d | 14 d | 21 d | dev, all leads |
+|---|---|---|---|---|---|
+| **`calendar-4+pool` (headline)** | **5.96** [4.80, 6.77] | 7.06 | **6.87** [5.14, 7.92] | 6.34 | 6.32 |
+| `base+s1+pool` (O1 challenger) | 6.71 [5.40, 7.96] | 7.98 | 7.69 | 7.27 | 6.85 |
+| `base+s1+s2+pool` | 6.55 | 7.63 | 7.36 | 6.98 | 6.85 |
+| `s1+s2+pool` | 6.97 | 5.38 | 5.53 | 5.81 | 8.99 |
+| best deep, `lstm s1+s2+pool` | 8.63 | 7.85 | 8.04 | 8.25 | 10.43 |
+| `tcnn-ssl s1+s2+cal+pool` | 8.84 | 7.49 | 7.84 | 8.27 | 9.93 |
+| seasonal mean / VH-peak rule | 14.19 / 15.36 | | | | 11.99 / 17.1 |
+| year split: `calendar-4+pool` (train one dev year, score the other locked year) | 7.06 [5.64, 8.06] | 7.93 | **7.60** [5.75, 8.59] | 7.19 | 7.07 (dev, year) |
+
+1. **The headline replicates** (5.96 vs 6.32 d dev). O1's absolute target, ≤ 7 d at 14 d, is met on the group split (6.87, CI to 7.92) and **missed narrowly on held-out years** (7.60 locked; 6.41 / 7.62 on dev, D-038). Report it as borderline, not met.
+2. **O1's like-for-like criterion: the sensors do not beat the clock.** `base+s1+pool` − `calendar-4+pool`: unique-date plots **−0.41 d [−1.23, +0.21]**, not separated (dev: −0.90 [−1.76, +0.14]); shared-date plots **+1.25 d [+0.44, +2.37]**, worse. Same reading as dev, and the locked unique-date stratum is small (19 samples, 171 rows).
+3. **Deep models lose, as on dev** (+2.7 to +2.9 d all leads vs the headline). **The pretraining gain does not replicate:** `tcnn-ssl` − `tcnn`, pooled, +0.90 d [+0.22, +1.40] without the calendar, −0.16 [−0.87, +0.50] with it.
+4. **One secondary arm disagrees with dev:** `s1+s2+pool` beats the headline at 14 d (−1.34 d [−2.08, −0.20]; plot bootstrap [−2.77, +0.37]) while losing on all leads (+1.02 [+0.17, +2.09]), and it was 1.1 d *worse* than the headline at 14 d on dev. It is one of ~40 secondary comparisons and is reported, not claimed.
+5. **Intervals under the frozen rule failed in both directions:** `calendar-4+pool` covers **100%** at 27.4 d, `base+s1+pool` **63.7%** [48.7, 76.1] at 16.8 d; the deep arms 88–96.5% at 34–44 d. Context only: dev-OOF + locked combined, headline 6.25 d [5.15, 7.58] and challenger 6.82 [5.87, 8.11].
+
+**Post-hoc control (`scripts/sickle_m1_posthoc.py`, chosen after seeing item 5, no confirmatory weight).** Decision 7's rule estimated the Mondrian offsets on the five *fold* models and applied them to a model *refit on all dev*. The refit quantile models are sharper than the fold models (raw locked coverage 81% for `base+s1`), so offsets learned as "shrink by 5–7 d" over-shrink them, while the calendar arm's refit stays wide. Letting the fold models themselves predict the locked rows with the same offsets (CV+, Barber et al., 2021, approximated by averaging the five widened intervals) gives **96.0% [93.8, 98.7] at 21.8 d** for the headline and **92.5% [88.5, 95.8] at 21.4 d** for the challenger. Two of the nine groups also hold 62% of the locked rows, which makes any locked coverage lumpy.
+
+**Why record it this way:** the frozen numbers are the result and are reported first. The rule was proposed by Claude and accepted (decision 7) on the grounds of consistency with D-036. It was not checked against CV+ before the freeze, and the rehearsal on one dev fold could not have exposed it. The control explains the failure without replacing the number.
+**Cost to know about:** the dissertation states M1's locked coverage as 100% / 63.7% under the pre-stated rule, gives the mechanism and the CV+ control, and makes no claim of calibrated locked intervals. Dev coverage under rule 1 (92.3% at 24.8 d) is unaffected.
+**Revisit if:** M3 or the replay consumes M1 intervals — use fold-model (CV+) intervals there, decided now, before any replay number exists.

@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 5 November 2026
+Last updated: 18 December 2026
 
 This is the current plan of work, built from the submitted proposal (Section 8, Figure 2) and the university deadlines. It shows what needs to exist by when, what depends on what, and where there's slack. Dates for internal milestones are estimates; move them when reality says so, and note why in `LOG.md`.
 
@@ -148,7 +148,8 @@ This set is the backbone of M2 and also validates the radar harvest detector tha
    reported as such. **The width is the task, not the method** — |err| p90 is 15.3 d and an oracle
    fixed-width interval needs 30.3 d, so M1's interval is wider than the sowing window it feeds.
    `runs/sickle_m1_conformal.csv`; rules frozen in `EVALUATION.md` §Interval quality.
-4. Temporal CNN; LSTM as a comparison if time allows.
+4. **Done 18 Dec (D-038):** temporal CNN and LSTM, plus TempCNN with self-supervised pretraining.
+   No network beats the calendar (best 9.36 d raw); pretraining helps on dev, not on locked (D-039).
 5. Grouped splits by plot, year and spatial block; bootstrap CIs.
 
 **For the interim report (3 Dec):** pipeline diagram, field registry stats, SICKLE baseline + first LightGBM numbers, Odisha labelling progress, revised plan.
@@ -253,7 +254,7 @@ Any of these should be noted in `DECISIONS.md` and acknowledged as a limitation.
 | P0 Setup | ✅ Done (13 Nov) | See P0 step tracker |
 | P1 Pipeline | ✅ Field registry done (19 Nov) | `data/processed/fields.parquet`, 292,060 fields; SICKLE feature builder done; Odisha has the calendar rows (`features/odisha_m1.py`) and an S1 puller (`ingest/s1.py`), sensor features are P3 |
 | P1b Odisha labels | ✅ Labelled (20 Nov) | 153 harvest intervals of 200 fields; `data/processed/odisha_labels.parquet`, 60% eval-locked. See DATA.md §Odisha hand labels |
-| P2 M1 | In progress | FREEZE_PLAN A–F done. Point model **6.32 d** [4.97, 7.99] (four calendar features + temporal pooling, D-030) with **92.3% / 24.8 d** conformal intervals (D-032). Sensors beat the calendar on unique-harvest-date plots only before pooling (−1.44 d raw; −0.90 d [−1.76, +0.14] pooled, D-035). Left: temporal CNN (step 4) and the SICKLE locked-test unlock (planned ~11 Dec, not done as of 17 Dec; settle the CNN and freeze the arm list first) |
+| P2 M1 | ✅ Done (18 Dec) | Dev: **6.32 d** [4.97, 7.99] (calendar-4+pool, D-030), 92.3% / 24.8 d intervals (D-032). TempCNN/LSTM (+ self-supervised pretraining) lose at 9.4–11.6 d (D-038). **Locked SICKLE, scored once (D-039): 5.96 d all leads, 6.87 d at 14 d, 7.60 d on held-out years**; sensors do not beat the clock on either stratum. Frozen intervals failed (100% / 63.7%); post-hoc CV+ control 96.0% / 92.5%. Split-leakage and held-out-year checks done. Left: write-up |
 | Protocol freeze | ✅ Done (26 Nov) | `protocol-v1` tagged; D-035. Five leakage checks run in CI on synthetic data; interval-label scoring measured on SICKLE before freezing and redesigned (midpoint MAE, bias-corrected intersection coverage) |
 | CSISA (D-033) | Ingested | Both surveys downloaded, md5-pinned and tested; `data/processed/csisa_rice.parquet` (14,746 rows), `reports/csisa_calendar_stats.md` reproduces the 23 Nov review, calendar prior built. Blocked only on the licence contact (OPEN_QUESTIONS #14), which nothing waits for |
 | P3 M2 | ✅ Done (26 Nov) | Steps 1–4 done; locked 60% unlocked once (D-036). Zero-shot M1 20.6/17.6/14.2 d at 7/14/21 d, coverage 81.5%. Frozen headline `few s1+s2` **4.9/5.8/6.9 d**, coverage **90.3%** after Odisha recalibration (O1 met); pseudo-labels alone 7.1/7.8/8.3 d. SHAP + deletion test locate the gap in the clock; drying-period hypothesis not supported. CSISA Balasore scored (secondary). Left: write-up only |
