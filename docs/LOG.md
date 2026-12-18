@@ -850,3 +850,19 @@ Decisions D-038 (build + freeze) and D-039 (unlock + post-hoc). Code: `models/m1
 
 M1 is done apart from the write-up. Optional, diagnostic only: integrated gradients on the TempCNN
 over the Odisha free 40%. Then the D-029 rice-mask re-tick (M4's prerequisite), then P4.
+
+## 19 Dec 2026: review of what can still improve M1/M2; P3b planned
+
+- **Review.** Three research agents (code audit, modelling literature, data and evaluation methods) plus spot checks against `runs/`. Findings:
+  - M2's few-shot intervals share the D-039 fold-to-refit mismatch, and its quantile models ignore the ×3 hand weight.
+  - The frozen M2 headline `few s1+s2` forecasts early by −8.4 d (all leads 9.29 d). `few base+s1+s2` is −4.1 d (6.59 d).
+  - On CSISA 2018, a different year, the two arms tie at about 7.2 d.
+  - The replay's detector truth (~8 d noise) cannot separate arms about 1 d apart, so the January hand labels matter most.
+  - No public dataset gives a fresh field-level test with dates. Ajay et al. 2022 is the CSISA survey already in use, and RiceAtlas and MARC are too coarse.
+- **Decided with Eashwar:**
+  - 2026–27 stays the final whole-pipeline test only.
+  - Improvements are judged by a pre-registered nested grouped CV on old data, with the spent locked sets rejoining the pool.
+  - The 2024–25 Odisha held-out year (Option A) is parked.
+  - January labels will use assisted, double labelling.
+  - Publication is the end goal (CLAUDE.md §End goal).
+- **Plan:** ROADMAP §P3b, nine steps. Eashwar takes the licence emails.

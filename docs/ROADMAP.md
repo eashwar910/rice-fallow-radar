@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 18 December 2026
+Last updated: 19 December 2026
 
 This is the current plan of work, built from the submitted proposal (Section 8, Figure 2) and the university deadlines. It shows what needs to exist by when, what depends on what, and where there's slack. Dates for internal milestones are estimates; move them when reality says so, and note why in `LOG.md`.
 
@@ -46,6 +46,7 @@ Nov 2026          Dec            Jan 2027        Feb            Mar            A
                         ◆ 30 Nov protocol freeze
                               ◆ 3 Dec interim   ◆ 11 Dec M1 held-out
                                   |------ P3 M2 transfer + XAI ------|
+                                              |-- P3b reliability round --|
                                                  |---- P4 M3 window + M4 PU ----|
                                                               |-- P5 integrate, replay, dashboard --|
                                                                                ◆ 5 Mar model freeze
@@ -212,6 +213,48 @@ to choose models or thresholds.
 
 This phase produces the most distinctive research result. If time is short, protect the gap measurement and the ablation; drop model variants first.
 
+## P3b: Reliability and improvement round (19 Dec → Jan)
+
+**Goal:** improve M1/M2 where the evidence says it is possible, measured to the publication standard in `CLAUDE.md` §End goal. Every number in this round either comes from saved predictions and is labelled post hoc, or comes from a nested grouped CV whose candidate list and decision rule were frozen before it ran.
+
+**Why this phase exists (18 Dec review; three research agents plus a code audit):**
+- Both locked sets are spent: Odisha on 26 Nov (D-036), SICKLE on 18 Dec (D-039). Re-scoring them cannot show an improvement.
+- M2's few-shot intervals use the same fold-models-to-refit recipe that failed on SICKLE (`odisha_m2_adapt.py:243`, `odisha_m2_final.py:86`). Its quantile models also ignore the ×3 hand-row weight that the point model uses.
+- M2's frozen headline `few s1+s2` forecasts early by −8.4 d over all leads, against −4.1 d for `few base+s1+s2`. All-lead MAE is 9.29 against 6.59 d. M3 opens its window from this forecast, so the bias carries straight into M3.
+- Satellite arms lose 1.5–2.4 d on a held-out year; the clock barely moves (D-038). The replay is a new year.
+- Nothing downstream consumes M1/M2 yet (M3/M4 have no code), so this is the cheapest moment to change them.
+
+**Ground rules:**
+- 2026–27 data is never used here; it stays the final whole-pipeline test (P5).
+- The spent locked sets rejoin the development pool. Odisha then has all 153 labelled fields and SICKLE all 305 samples.
+- Nested grouped CV: 0.05° blocks for Odisha, neighbour groups for SICKLE, with model selection inside the outer loop (Cawley & Talbot 2010, JMLR).
+- All 153 Odisha labels come from one season (2025–26), so this round can test "unseen fields" but not "unseen year" in Odisha. The year question is tested on SICKLE (leave-one-year-out) here, and in Odisha only by the replay.
+
+### P3b step tracker (agreed 19 Dec 2026)
+
+| # | Who | Step | Status | Notes / where to pick up |
+|---|---|---|---|---|
+| 1 | Eashwar | Licence emails to the SICKLE and CSISA contacts | Open | Publication needs a stated licence for both (D-033, OPEN_QUESTIONS #14). Nothing in this round waits on the replies |
+| 2 | Claude | Reporting upgrades from saved predictions (post hoc, no model retrained) | Open | RMSE per horizon (promised in RQ1, never reported). Skill score against the calendar / seasonal-mean baselines. Mean signed error for M1 (M2 has it, D-037). MAE by issue week alongside the true-lead buckets. Odisha locked fields that share a 0.05° block with a free field (audit says 13 of 92), scored with and without them. One DECISIONS entry, labelled post hoc |
+| 3 | Claude | Label-noise floor | Open | Odisha: the 20 repeat labels (16 both-`ok` pairs; DATA.md §Odisha hand labels). SICKLE: shared and rounded farmer dates (58.5% of dev rows on shared dates; 16% repeat month-day across years). Simulate clean forecasts plus noise of that size to see what MAE the labels alone produce. A dissertation figure |
+| 4 | Claude | Few-shot learning curve on Odisha | Open | Train on 15 / 30 / 45 / 61 / all labelled fields (several random draws per size, block-grouped CV). Shows whether more Odisha *training* labels would help, which decides whether extra labelling is worth Eashwar's time. A result in its own right (EVALUATION.md "Learning curves") |
+| 5 | Claude → Eashwar | Pre-register the round | Open | Before any candidate is scored, write in DECISIONS.md: the candidate list (step 7), the primary comparison, the selection rule, the metrics and the multiplicity correction for secondary comparisons. Freeze it in `configs/` and tag it (`round2-frozen`) |
+| 6 | Claude | Interval fix | Open | CV+ / jackknife+ (Barber et al. 2021): the fold models predict the target rows, so the offsets and the target come from the same models. Same sample weights for the quantile and point models. Applies to M1 and M2. Sets M3's input interface as (point, lo, hi) from the fold ensemble (OPEN_QUESTIONS, D-039) |
+| 7 | Claude | Nested-CV harness and candidates | Open | Candidates for M2: (a) `few s1+s2`; (b) `few base+s1+s2`; (c) 50/50 blend of (a) and (b), which has no fitted weights (forecast-combination puzzle, Smith & Wallis 2009); (d) clock-prior residual model, where sensors predict the correction to the clock; (e) thermal-time clock (growing degree days), tested first on SICKLE leave-one-year-out and kept only if it helps there, and it needs the Odisha ERA5-Land ingest that M3 needs anyway; (f) training on the label interval instead of its midpoint (interval-censored loss). Not pursued, cited as considered: Kalman/state-space tracking, Presto and other foundation models, MAML, crop-model assimilation (18 Dec literature review) |
+| 8 | Claude | Select and record | Open | Apply the frozen rule and write a DECISIONS entry. The selected models go forward to `replay-models` together with M3/M4 (P5) |
+| 9 | Eashwar (Claude drafts protocol) | 2026–27 hand labels, Jan 2027 (D-018 Option C) | Planned | The replay's primary reference, replacing detector truth, whose ~8 d noise would hide differences between arms. Assisted labelling: the S2 detector proposes a date, Eashwar decides. Every field labelled twice on different days, blind to every forecast, optical imagery only. Write `LABELLING_PROTOCOL.md` v2 before starting. These labels are an answer key only and never tune anything |
+| — | — | *Fallback, not scheduled:* Option A, 2024–25 Odisha as a held-out year | Parked | About 150 new hand labels on a pre-cutoff season no model has seen. Gives an Odisha year-shift test before the replay. Take it up only if step 9 does not happen, or if step 4 shows labels are worth more than expected |
+
+**Order:** start 1 (Eashwar) in parallel. Then 2, 3 and 4, which need no decisions. Then 5 → 6 → 7 → 8. Step 9 runs in January whatever happens above.
+
+**Reviewer attack surface to keep in view:**
+- One Odisha season.
+- One labeller, with 6–9 d repeat noise.
+- Nine SICKLE locked groups make thin bootstrap CIs.
+- Every SICKLE and Odisha number is post hoc once the locked sets are spent.
+
+The replay with blind 2026–27 hand labels is the answer to all four. That makes step 9 the most valuable item in this phase.
+
 ## P4 — M3 window and M4 success model (Jan → mid-Feb)
 
 **M3:** wet edge from Sentinel-1 waterlogging after harvest; dry edge from an FAO-56 soil-water balance initialised from NISAR/SMAP and driven by weather; field state per week. Evaluate against observed state vs. the fixed 1 Nov–15 Dec window.
@@ -258,6 +301,7 @@ Any of these should be noted in `DECISIONS.md` and acknowledged as a limitation.
 | Protocol freeze | ✅ Done (26 Nov) | `protocol-v1` tagged; D-035. Five leakage checks run in CI on synthetic data; interval-label scoring measured on SICKLE before freezing and redesigned (midpoint MAE, bias-corrected intersection coverage) |
 | CSISA (D-033) | Ingested | Both surveys downloaded, md5-pinned and tested; `data/processed/csisa_rice.parquet` (14,746 rows), `reports/csisa_calendar_stats.md` reproduces the 23 Nov review, calendar prior built. Blocked only on the licence contact (OPEN_QUESTIONS #14), which nothing waits for |
 | P3 M2 | ✅ Done (26 Nov) | Steps 1–4 done; locked 60% unlocked once (D-036). Zero-shot M1 20.6/17.6/14.2 d at 7/14/21 d, coverage 81.5%. Frozen headline `few s1+s2` **4.9/5.8/6.9 d**, coverage **90.3%** after Odisha recalibration (O1 met); pseudo-labels alone 7.1/7.8/8.3 d. SHAP + deletion test locate the gap in the clock; drying-period hypothesis not supported. CSISA Balasore scored (secondary). Left: write-up only |
-| P4 M3/M4 | Not started | |
+| P3b Reliability round | Planned (19 Dec) | Step tracker in §P3b. Interval fix (CV+), bias, learning curve, noise floor and a pre-registered nested-CV candidate round on old data only; January 2026–27 hand labels as the replay's answer key |
+| P4 M3/M4 | Not started | Waits on P3b step 6 for the forecast interface (point, lo, hi from the fold ensemble) |
 | P5 Integration | Not started | |
 | P6 Writing | Not started | Interim report submitted (3 Dec); its sources are in git history at `97351ef` |
