@@ -55,6 +55,9 @@ ARMS = {
     # their signal is redundant with the clock rather than absent -- a different conclusion
     "s1 only": ("s1",),
     "sensors only": ("s1", "weather", "s2"),
+    # the inputs the temporal CNN / LSTM see (D-038), so trees and networks compare like for like
+    "s1+s2": ("s1", "s2"),
+    "base+s1+s2": ("base", "s1", "s2"),
 }
 REF = "calendar-4"  # the arm every sensor arm has to beat (FREEZE_PLAN F, EVALUATION O1)
 

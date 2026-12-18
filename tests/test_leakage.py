@@ -106,6 +106,23 @@ def test_every_row_is_blind_to_inputs_after_its_own_as_of(which, cols):
             assert np.isclose(later, 999.0).any() or np.abs(np.nan_to_num(later)).max() > 100
 
 
+def test_deep_model_sequences_are_blind_to_scenes_after_as_of():
+    """The CNN/LSTM grid (D-038) carries observations forward, so it must never read ahead."""
+    from rice_fallow_radar.models import m1_deep as D
+
+    s1, s2, _, _ = _inputs()
+    keys, days = ["s1", "s2"], pd.date_range("2019-10-01", "2020-01-10", freq="9D")
+    for as_of in days:
+        clean = D.sequences(keys, [as_of] * 2, *D.sickle_obs(s1, s2))
+        p1, p2 = s1.copy(), s2.copy()
+        p1.loc[p1.date > as_of, ["vh_db", "vv_db"]] = 999.0
+        p2.loc[p2.date > as_of, ["ndvi", "ndwi", "mndwi"]] = 999.0
+        obs = D.sickle_obs(p1, p2)
+        np.testing.assert_array_equal(clean, D.sequences(keys, [as_of] * 2, *obs))
+        later = D.sequences(keys, [as_of + pd.Timedelta(days=12)] * 2, *obs)
+        assert np.abs(later).max() > 100, "poison never reached a later grid: test proves nothing"
+
+
 def test_no_sickle_row_is_built_on_or_after_its_harvest():
     f = _build(*_inputs())
     assert len(f) and (f.as_of < f.harvest).all() and f.lead.min() >= F.MIN_LEAD

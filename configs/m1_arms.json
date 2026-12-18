@@ -1,0 +1,48 @@
+{
+  "decision": "D-038",
+  "frozen": "2026-12-18",
+  "note": "Frozen at git tag m1-arms-frozen before any locked SICKLE label was read. scripts/sickle_m1_unlock.py scores every arm below once on the 64 locked samples (9 neighbour groups, 27 plots) and refuses a second run.",
+  "headline": "calendar-4+pool",
+  "headline_interval": "calendar-4+pool",
+  "o1_primary": {
+    "challenger": "base+s1+pool",
+    "reference": "calendar-4+pool",
+    "strata": ["unique-date plots", "shared-date plots"],
+    "rule": "O1 (EVALUATION.md, like-for-like): the challenger beats the reference on a stratum if the 95% group-bootstrap CI of the paired |error| difference lies below zero. Every other comparison is secondary."
+  },
+  "baselines": ["seasonal_mean", "vh_peak_rule"],
+  "lightgbm": {
+    "calendar-4": ["base"],
+    "base-5": ["base", "area"],
+    "base+s1": ["base", "s1"],
+    "base+s1+weather": ["base", "s1", "weather"],
+    "base+s2+weather": ["base", "s2", "weather"],
+    "all": ["base", "s1", "weather", "s2"],
+    "s1 only": ["s1"],
+    "sensors only": ["s1", "weather", "s2"],
+    "s1+s2": ["s1", "s2"],
+    "base+s1+s2": ["base", "s1", "s2"]
+  },
+  "deep": {
+    "tcnn s1+s2": ["tcnn", false, false],
+    "tcnn s1+s2+cal": ["tcnn", true, false],
+    "tcnn-ssl s1+s2": ["tcnn", false, true],
+    "tcnn-ssl s1+s2+cal": ["tcnn", true, true],
+    "lstm s1+s2": ["lstm", false, false],
+    "lstm s1+s2+cal": ["lstm", true, false]
+  },
+  "year_split": ["calendar-4", "base+s1"],
+  "intervals": {
+    "lightgbm": ["calendar-4+pool", "base+s1+pool"],
+    "deep": "every deep arm, pooled",
+    "method": "cross-conformal (decision 7): Mondrian offsets per accumulation stratum from dev out-of-fold pooled quantiles, applied to quantile models refit on all dev"
+  },
+  "shared_date": "F.shared_harvest_date computed over dev + locked samples together",
+  "ci": {
+    "headline": "bootstrap over the 9 locked neighbour groups, 2,000 resamples, seed 0 (few clusters: the CI is approximate)",
+    "sensitivity": "bootstrap over the 27 locked plots",
+    "context": "dev out-of-fold + locked combined, headline and O1 challenger only; never a headline"
+  },
+  "reporting": "Every arm is reported whatever it shows, including where locked results disagree with dev.",
+  "outputs": {"results": "runs/sickle_m1_locked.csv"}
+}

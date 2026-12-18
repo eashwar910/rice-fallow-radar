@@ -43,6 +43,15 @@ With ~350 SICKLE seasons, leave-one-year-out or grouped k-fold over blocks are b
 remaining 34 groups (255 samples) are the dev split, cross-validated with 5-fold
 `StratifiedGroupKFold` stratified by season. `src/rice_fallow_radar/eval/splits.py`.
 
+**Amendment 18 Dec 2026 (D-038): the SICKLE unlock.** The locked groups are scored once by
+`scripts/sickle_m1_unlock.py` under `configs/m1_arms.json`, frozen at tag `m1-arms-frozen`:
+headline `calendar-4+pool`; one O1 challenger `base+s1+pool`, judged per shared/unique stratum;
+every LightGBM, deep, baseline and year-split arm reported. Intervals are cross-conformal (Mondrian
+offsets from dev out-of-fold pooled quantiles, applied to models refit on all dev). CIs bootstrap
+the 9 locked neighbour groups, with the 27 plots as a sensitivity and dev-OOF + locked combined as
+context only. O1's "held-out years" is also reported directly (`scripts/sickle_m1_years.py` on
+dev; train-one-dev-year → score-other-locked-year at the unlock).
+
 **Horizons are lead-time buckets, not issue-date offsets.** Rows are built on a weekly issue
 grid and the target is the true days to harvest at that date; building rows at `harvest - h`
 would make the target the constant `h`. The proposal's 7/14/21-day horizons are therefore scored
