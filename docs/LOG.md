@@ -877,7 +877,6 @@ over the Odisha free 40%. Then the D-029 rice-mask re-tick (M4's prerequisite), 
 - **Changed from 19 Dec:** the January labels are unassisted, and the learning curve waits for the freeze.
 - **Eashwar's target:** M3 and M4 done by the end of February.
 - **Next session, start here:**
-  1. Get Eashwar's yes on the scorecard form (D-040 item 1).
-  2. Do P3b steps 2 and 3 (reporting upgrades, label-noise floor). Neither depends on item 1.
-  3. Write and tag `round2-frozen` (step 5).
-  4. Draft `LABELLING_PROTOCOL.md` v2 before late January.
+  1. Do P3b steps 2 and 3 (reporting upgrades, label-noise floor).
+  2. Write and tag `round2-frozen` (step 5). All its rules are agreed, including the scorecard form (D-040 item 1).
+  3. Draft `LABELLING_PROTOCOL.md` v2 before late January.

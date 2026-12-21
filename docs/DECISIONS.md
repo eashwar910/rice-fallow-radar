@@ -331,10 +331,10 @@ Also fixed in the freeze: crossed conformal intervals collapse to their centre (
 **Revisit if:** M3 or the replay consumes M1 intervals — use fold-model (CV+) intervals there, decided now, before any replay number exists.
 
 ### D-040 · 21 Dec 2026 · P3b rules agreed with Eashwar: how the Odisha model is chosen, and how 2026–27 is labelled
-**Status:** decisions agreed; **nothing has been run and nothing is tagged yet**. Items 2–11 are Eashwar's choices. Item 1 is Eashwar's idea with a proposed form that **still needs a yes** before the `round2-frozen` tag. ROADMAP §P3b step 5 turns this entry into a config.
+**Status:** decisions agreed; **nothing has been run and nothing is tagged yet**. All 11 items are agreed with Eashwar; item 1's form was confirmed on 21 Dec. ROADMAP §P3b step 5 turns this entry into a config.
 
 **Choosing the Odisha model (M2)**
-1. **A scorecard for every model** *(Eashwar's idea; form proposed, to confirm)*. Every candidate is measured on the same outer folds: MAE at 7, 14 and 21 d and their mean, MAE over all leads, mean signed error, 90% interval coverage and width, MAE per district, and skill against the clock-only baseline. The winner is read from the scorecard by the fixed order in item 2, **not by a weighted sum**. Reasons: any weights would be our invention and could change the winner; and MAE already contains bias, so adding both counts bias twice.
+1. **A scorecard for every model** *(Eashwar's idea; form confirmed 21 Dec)*. Every candidate is measured on the same outer folds: MAE at 7, 14 and 21 d and their mean, MAE over all leads, mean signed error, 90% interval coverage and width, MAE per district, and skill against the clock-only baseline. The winner is read from the scorecard by the fixed order in item 2, **not by a weighted sum**. Reasons: any weights would be our invention and could change the winner; and MAE already contains bias, so adding both counts bias twice.
 2. **Selection rule:** lowest mean midpoint MAE over 7/14/21 d. Models within one standard error of the best count as tied, and the tie goes to the lowest all-leads MAE. No incumbent advantage and no separate bias limit. This replaces a "simplest model wins" tie-break discussed first.
 3. **Odisha-only models are full candidates:** `in-region s1+s2` and `in-region base+s1+s2`. If one wins, that is the M2 finding ("SICKLE adds little once local labels exist") and is written up as such.
 4. **Candidate list:** `few s1+s2` (the D-036 headline), `few base+s1+s2`, the two in-region arms, a 50/50 blend of the two `few` arms, and a clock-prior residual model (sensors predict the correction to the clock). Date-range (interval-censored) training is tried **only on the arm that wins inside the inner loop**. Considered and left out: pseudo-label arms (they lost at D-036 and share the hand labels' S2 reading).
@@ -366,4 +366,4 @@ The early bias sits at long leads: beyond 45 d it is −14.0 d for `few s1+s2` a
 - (b) Eashwar will see how early or late 2026–27 ran while labelling. So the round-2 harvest model is selected and tagged **before** labelling starts, and the labels stay sealed (no scoring, no summaries) until `replay-models` is tagged.
 - (c) One labeller, as before; the second pass measures consistency, not correctness.
 
-**Revisit if:** Eashwar wants a different form for item 1 (change it before the tag, never after), or the January queue shows far more than a few fields still green.
+**Revisit if:** a rule here turns out to be unworkable while writing the config (change it before the tag, never after), or the January queue shows far more than a few fields still green.
