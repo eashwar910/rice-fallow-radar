@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 19 December 2026
+Last updated: 21 December 2026
 
 This is the current plan of work, built from the submitted proposal (Section 8, Figure 2) and the university deadlines. It shows what needs to exist by when, what depends on what, and where there's slack. Dates for internal milestones are estimates; move them when reality says so, and note why in `LOG.md`.
 
@@ -237,15 +237,15 @@ This phase produces the most distinctive research result. If time is short, prot
 | 1 | Eashwar | Licence emails to the SICKLE and CSISA contacts | Open | Publication needs a stated licence for both (D-033, OPEN_QUESTIONS #14). Nothing in this round waits on the replies |
 | 2 | Claude | Reporting upgrades from saved predictions (post hoc, no model retrained) | Open | RMSE per horizon (promised in RQ1, never reported). Skill score against the calendar / seasonal-mean baselines. Mean signed error for M1 (M2 has it, D-037). MAE by issue week alongside the true-lead buckets. Odisha locked fields that share a 0.05° block with a free field (audit says 13 of 92), scored with and without them. One DECISIONS entry, labelled post hoc |
 | 3 | Claude | Label-noise floor | Open | Odisha: the 20 repeat labels (16 both-`ok` pairs; DATA.md §Odisha hand labels). SICKLE: shared and rounded farmer dates (58.5% of dev rows on shared dates; 16% repeat month-day across years). Simulate clean forecasts plus noise of that size to see what MAE the labels alone produce. A dissertation figure |
-| 4 | Claude | Few-shot learning curve on Odisha | Open | Train on 15 / 30 / 45 / 61 / all labelled fields (several random draws per size, block-grouped CV). Shows whether more Odisha *training* labels would help, which decides whether extra labelling is worth Eashwar's time. A result in its own right (EVALUATION.md "Learning curves") |
-| 5 | Claude → Eashwar | Pre-register the round | Open | Before any candidate is scored, write in DECISIONS.md: the candidate list (step 7), the primary comparison, the selection rule, the metrics and the multiplicity correction for secondary comparisons. Freeze it in `configs/` and tag it (`round2-frozen`) |
+| 4 | Claude | Few-shot learning curve on Odisha | Open, **after step 5** | Train on 15 / 30 / 45 / 61 / all labelled fields (several random draws per size, block-grouped CV), for every frozen candidate. It uses the same labels as the selection, so it waits for the freeze (D-040 item 8). Shows whether more Odisha *training* labels would help. A result in its own right (EVALUATION.md "Learning curves") |
+| 5 | Claude → Eashwar | Pre-register the round | **Rules agreed 21 Dec (D-040); config and tag open** | First get Eashwar's yes on the scorecard form (D-040 item 1). Then write the frozen config in `configs/`: candidates, scorecard, selection rule, primary comparison, Holm list, folds and seeds, how the one-standard-error tie is computed, how the residual model is built, and which clock-only baseline (SICKLE-trained or Odisha-trained) is used. Tag `round2-frozen` before any candidate is scored |
 | 6 | Claude | Interval fix | Open | CV+ / jackknife+ (Barber et al. 2021): the fold models predict the target rows, so the offsets and the target come from the same models. Same sample weights for the quantile and point models. Applies to M1 and M2. Sets M3's input interface as (point, lo, hi) from the fold ensemble (OPEN_QUESTIONS, D-039) |
-| 7 | Claude | Nested-CV harness and candidates | Open | Candidates for M2: (a) `few s1+s2`; (b) `few base+s1+s2`; (c) 50/50 blend of (a) and (b), which has no fitted weights (forecast-combination puzzle, Smith & Wallis 2009); (d) clock-prior residual model, where sensors predict the correction to the clock; (e) thermal-time clock (growing degree days), tested first on SICKLE leave-one-year-out and kept only if it helps there, and it needs the Odisha ERA5-Land ingest that M3 needs anyway; (f) training on the label interval instead of its midpoint (interval-censored loss). Not pursued, cited as considered: Kalman/state-space tracking, Presto and other foundation models, MAML, crop-model assimilation (18 Dec literature review) |
-| 8 | Claude | Select and record | Open | Apply the frozen rule and write a DECISIONS entry. The selected models go forward to `replay-models` together with M3/M4 (P5) |
-| 9 | Eashwar (Claude drafts protocol) | 2026–27 hand labels, Jan 2027 (D-018 Option C) | Planned | The replay's primary reference, replacing detector truth, whose ~8 d noise would hide differences between arms. Assisted labelling: the S2 detector proposes a date, Eashwar decides. Every field labelled twice on different days, blind to every forecast, optical imagery only. Write `LABELLING_PROTOCOL.md` v2 before starting. These labels are an answer key only and never tune anything |
+| 7 | Claude | Nested-CV harness and candidates | Open | List fixed in D-040 item 4: `few s1+s2`; `few base+s1+s2`; `in-region s1+s2`; `in-region base+s1+s2`; 50/50 blend of the two `few` arms (forecast-combination puzzle, Smith & Wallis 2009); clock-prior residual model; interval-censored loss on the inner-loop winner only. Thermal-time clock only if it passes the strict SICKLE leave-one-year-out gate (D-040 item 5); it needs the Odisha ERA5-Land ingest that M3 needs anyway. Not pursued, cited as considered: pseudo-label arms, Kalman/state-space tracking, Presto and other foundation models, MAML, crop-model assimilation (18 Dec literature review) |
+| 8 | Claude | Select and record | Open | Apply the frozen rule, write a DECISIONS entry and tag the selected harvest model **before step 9 starts** (D-040 cost b). The selected models go forward to `replay-models` together with M3/M4 (P5) |
+| 9 | Eashwar (Claude drafts protocol) | 2026–27 hand labels, late Jan 2027 (D-018 Option C, D-040 items 9–11) | Agreed 21 Dec; protocol v2 open | The replay's primary reference, replacing detector truth, whose ~8 d noise would hide differences between arms. 150 new fields, each labelled twice on different days, **unassisted**, blind to every forecast, optical imagery only. Fields still green are rechecked after 15 Feb. Labels stay sealed until `replay-models` is tagged. Write `LABELLING_PROTOCOL.md` v2 before starting. These labels are an answer key only and never tune anything |
 | — | — | *Fallback, not scheduled:* Option A, 2024–25 Odisha as a held-out year | Parked | About 150 new hand labels on a pre-cutoff season no model has seen. Gives an Odisha year-shift test before the replay. Take it up only if step 9 does not happen, or if step 4 shows labels are worth more than expected |
 
-**Order:** start 1 (Eashwar) in parallel. Then 2, 3 and 4, which need no decisions. Then 5 → 6 → 7 → 8. Step 9 runs in January whatever happens above.
+**Order (revised 21 Dec, D-040):** 2 and 3 now, as they need no decisions. Then 5 → 4 → 6 → 7 → 8, and step 9 in late January, after 8 is tagged. Step 1 (licence emails) is deferred by Eashwar and blocks nothing.
 
 **Reviewer attack surface to keep in view:**
 - One Odisha season.
@@ -255,7 +255,9 @@ This phase produces the most distinctive research result. If time is short, prot
 
 The replay with blind 2026–27 hand labels is the answer to all four. That makes step 9 the most valuable item in this phase.
 
-## P4 — M3 window and M4 success model (Jan → mid-Feb)
+## P4 — M3 window and M4 success model (Jan → end Feb)
+
+*Eashwar's target (21 Dec 2026): M3 and M4 finished by the end of February. That leaves about a week before the 5 March model freeze, so P5's weekly job and replay harness get built alongside P4, not after it.*
 
 **M3:** wet edge from Sentinel-1 waterlogging after harvest; dry edge from an FAO-56 soil-water balance initialised from NISAR/SMAP and driven by weather; field state per week. Evaluate against observed state vs. the fixed 1 Nov–15 Dec window.
 

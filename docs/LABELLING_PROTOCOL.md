@@ -127,3 +127,5 @@ double-weight those fields.
 - **Stratum K is selected on visible phenology** (§2).
 - **One season only** (2025–26), so season-to-season variation in Odisha is not measured. The
   2026–27 replay has no hand labels at all (D-018).
+  *(Note, 21 Dec 2026: 150 fields from 2026–27 will be labelled in late Jan 2027 under a v2 of this
+  protocol, not yet written; see D-040.)*

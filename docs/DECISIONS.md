@@ -95,7 +95,7 @@ _Add below as the project moves._
 **Decision:** Eashwar labels the harvest dates (Option A): ~200 fields ≥ 0.1 ha from **2025–26** (plus some 2024–25), sampled at random within strata (district × field size × spatial spread), plus ~40 re-labelled about a week later for self-agreement. Budget 5–6 h. Each label is an interval (last clear green image → first clear brown image) from Sentinel-2 L2A, via a small labelling tool (per-field NDVI curve + image chips). ~50 fields go to M2 fine-tuning/recalibration; ~100+ are locked away until final evaluation. No 2026–27 labels for now.
 **Why:** a quick check in Copernicus Browser (17 Nov) showed that a non-expert can see the green → brown change. Visual labelling of imagery is the standard way remote-sensing studies make reference data (Olofsson et al., 2014). Semester 2 time goes to development, so a second labelling session in January isn't planned.
 **Cost to know about:** the 2026–27 replay has no Odisha hand labels, so replay harvest accuracy can only be checked against the radar harvest detector (itself validated on these past-season labels). That's weaker, and the dissertation should say so. Label precision is ~±5 days (S2 revisit plus cloud), which sets a floor on the Odisha errors we can claim.
-**Revisit (Jan 2027):** if time allows, add ~50 2026–27 fields for the replay (Option C).
+**Revisit (Jan 2027):** if time allows, add ~50 2026–27 fields for the replay (Option C). *Taken up 21 Dec 2026 with 150 fields: D-040.*
 
 ### D-019 · 17 Nov 2026 · No 2026–27 data before the protocol freeze, enforced in code
 **Decision:** until `protocol-v1` is tagged, the pipeline refuses any date on or after **1 Jun 2026** (start of the 2026–27 kharif season). The cut-off lives in config and is checked in `build_features` and the ingest pulls; it can only be lifted by an explicit replay mode after the freeze. All P1/P2 development uses 2024–25 and 2025–26.
@@ -329,3 +329,41 @@ Also fixed in the freeze: crossed conformal intervals collapse to their centre (
 **Why record it this way:** the frozen numbers are the result and are reported first. The rule was proposed by Claude and accepted (decision 7) on the grounds of consistency with D-036. It was not checked against CV+ before the freeze, and the rehearsal on one dev fold could not have exposed it. The control explains the failure without replacing the number.
 **Cost to know about:** the dissertation states M1's locked coverage as 100% / 63.7% under the pre-stated rule, gives the mechanism and the CV+ control, and makes no claim of calibrated locked intervals. Dev coverage under rule 1 (92.3% at 24.8 d) is unaffected.
 **Revisit if:** M3 or the replay consumes M1 intervals — use fold-model (CV+) intervals there, decided now, before any replay number exists.
+
+### D-040 · 21 Dec 2026 · P3b rules agreed with Eashwar: how the Odisha model is chosen, and how 2026–27 is labelled
+**Status:** decisions agreed; **nothing has been run and nothing is tagged yet**. Items 2–11 are Eashwar's choices. Item 1 is Eashwar's idea with a proposed form that **still needs a yes** before the `round2-frozen` tag. ROADMAP §P3b step 5 turns this entry into a config.
+
+**Choosing the Odisha model (M2)**
+1. **A scorecard for every model** *(Eashwar's idea; form proposed, to confirm)*. Every candidate is measured on the same outer folds: MAE at 7, 14 and 21 d and their mean, MAE over all leads, mean signed error, 90% interval coverage and width, MAE per district, and skill against the clock-only baseline. The winner is read from the scorecard by the fixed order in item 2, **not by a weighted sum**. Reasons: any weights would be our invention and could change the winner; and MAE already contains bias, so adding both counts bias twice.
+2. **Selection rule:** lowest mean midpoint MAE over 7/14/21 d. Models within one standard error of the best count as tied, and the tie goes to the lowest all-leads MAE. No incumbent advantage and no separate bias limit. This replaces a "simplest model wins" tie-break discussed first.
+3. **Odisha-only models are full candidates:** `in-region s1+s2` and `in-region base+s1+s2`. If one wins, that is the M2 finding ("SICKLE adds little once local labels exist") and is written up as such.
+4. **Candidate list:** `few s1+s2` (the D-036 headline), `few base+s1+s2`, the two in-region arms, a 50/50 blend of the two `few` arms, and a clock-prior residual model (sensors predict the correction to the clock). Date-range (interval-censored) training is tried **only on the arm that wins inside the inner loop**. Considered and left out: pseudo-label arms (they lost at D-036 and share the hand labels' S2 reading).
+5. **Thermal-time (growing-degree-day) clock** enters only if it beats `calendar-4` on SICKLE leave-one-year-out with a paired 95% CI entirely below zero. A failure is reported. `gdd_season` was already a feature in SICKLE's weather block; it has not been tested as a replacement clock on an unseen year.
+6. **Multiplicity:** one primary comparison, uncorrected: the round-2 selection procedure against `few s1+s2` on the same outer folds. Secondary comparisons get a Holm correction. Stratum breakdowns are descriptive.
+7. **`W_HAND` stays 3.** With all 153 fields in the pool this raises Odisha's share of the training weight from about a third (D-036's unlock) to about half. Disclose it.
+8. **The learning curve runs after the freeze**, on every frozen candidate, because it uses the same labels as the selection.
+
+**2026–27 hand labels (D-018 Option C, now taken up)**
+
+9. **Late January 2027.** Fields still green then are not dropped: they are rechecked after 15 Feb. Last season the median harvest was 1 Dec, and 2 of 153 were on or after 26 Jan.
+10. **150 new fields**, seeded random draw, stratified by district, excluding the 200 fields drawn for 2025–26. Each is labelled twice on different days in shuffled order. At last season's 153/200 yield that is about 115 usable, 300 rows and about 8 h; the 14-d MAE CI should be about ±0.8 d (scaled from ±0.9 d on 92 fields).
+11. **No detector help.** This **reverses the assisted labelling agreed on 19 Dec**. A suggested date anchors the labeller to the detector, which also made the pseudo-labels and is the fallback replay truth. The detector is 8.0 d off the hand labels on average.
+
+**Defaults stated to Eashwar, no objection raised:** 5 outer block folds × 3 repeats with 5 inner folds, fixed seeds; CV+ intervals with Mondrian strata at 90%; LightGBM settings from D-030; the replay scores the round-2 winner, `few s1+s2` and a clock-only baseline.
+
+**Why:** the evidence behind item 2 is that the two `few` arms are level at the project's horizons but not elsewhere (Odisha locked 60%, from `runs/odisha_m2_final.csv` and `runs/odisha_m2_posthoc_bias.csv`):
+
+| | `few s1+s2` | `few base+s1+s2` | `in-region s1+s2` | `in-region base+s1+s2` |
+|---|---|---|---|---|
+| mean MAE, 7/14/21 d | 5.86 | 5.93 | 5.27 | 5.85 |
+| MAE, all leads | 9.29 | 6.59 | 8.26 | 6.76 |
+| mean signed error, all leads | −8.4 | −4.1 | −7.0 | −4.5 |
+
+The early bias sits at long leads: beyond 45 d it is −14.0 d for `few s1+s2` and −7.4 d for `few base+s1+s2` (free + locked rows together). M3 opens its window from this forecast, and in weekly use nobody knows the true lead.
+
+**Cost to know about:**
+- (a) These rules were written after seeing the table above. One standard error is roughly 0.5–0.6 d, so many arms will tie and all-leads MAE will probably decide, which favours the clock arms. Say this in the write-up. The nested CV stays post hoc on seen labels; **the 2026–27 replay is the only clean test**.
+- (b) Eashwar will see how early or late 2026–27 ran while labelling. So the round-2 harvest model is selected and tagged **before** labelling starts, and the labels stay sealed (no scoring, no summaries) until `replay-models` is tagged.
+- (c) One labeller, as before; the second pass measures consistency, not correctness.
+
+**Revisit if:** Eashwar wants a different form for item 1 (change it before the tag, never after), or the January queue shows far more than a few fields still green.

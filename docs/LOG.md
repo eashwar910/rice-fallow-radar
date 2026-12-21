@@ -866,3 +866,18 @@ over the Odisha free 40%. Then the D-029 rice-mask re-tick (M4's prerequisite), 
   - January labels will use assisted, double labelling.
   - Publication is the end goal (CLAUDE.md §End goal).
 - **Plan:** ROADMAP §P3b, nine steps. Eashwar takes the licence emails.
+
+## 21 Dec 2026: P3b decisions settled (docs only, no runs)
+
+- **Went through the open P3b choices with Eashwar.** All recorded in D-040: selection rule, candidate list, multiplicity, learning-curve order, and how 2026–27 is labelled.
+- **Checked the saved predictions first**, which changed three points:
+  - At 7/14/21 d, `few s1+s2` and `few base+s1+s2` are level (5.86 vs 5.93 d). The early bias is at long leads, so all-leads MAE is the tie-break.
+  - With the clock in the features, in-region and few-shot are level (−0.17 d [−0.45, +0.11]). The 1.0 d in-region advantage exists only without the clock.
+  - Late-January labelling loses few fields: 2 of 153 harvests were on or after 26 Jan last season.
+- **Changed from 19 Dec:** the January labels are unassisted, and the learning curve waits for the freeze.
+- **Eashwar's target:** M3 and M4 done by the end of February.
+- **Next session, start here:**
+  1. Get Eashwar's yes on the scorecard form (D-040 item 1).
+  2. Do P3b steps 2 and 3 (reporting upgrades, label-noise floor). Neither depends on item 1.
+  3. Write and tag `round2-frozen` (step 5).
+  4. Draft `LABELLING_PROTOCOL.md` v2 before late January.

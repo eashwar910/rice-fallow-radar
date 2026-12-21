@@ -8,7 +8,7 @@ Things that aren't settled. Some need an answer soon; some are just worth thinki
 
 1. ~~**Is FTW usable in Bolangir and Baleswar?**~~ *Answered 10 Nov:* partly. Dense cells usable, sparse cells contain false polygons. Field unit = FTW ≥ 0.1 ha (D-016), plus a cropland filter (see 7).
 2. ~~**What exactly is in SICKLE?**~~ *Answered 6 Nov* (DATA.md §SICKLE): 319 exact labels / 131 plots / 2019–20; test split empty; coordinates withheld. Licence still open (see 10).
-3. ~~**Which years should the Odisha hand labels cover?**~~ *Answered 17 Nov (D-018):* past seasons only (2025–26, some 2024–25), ~200 fields labelled by Eashwar. Reconsider adding 2026–27 for the replay in Jan 2027.
+3. ~~**Which years should the Odisha hand labels cover?**~~ *Answered 17 Nov (D-018):* past seasons only (2025–26, some 2024–25), ~200 fields labelled by Eashwar. *Settled 21 Dec (D-040):* 150 new 2026–27 fields in late Jan 2027, for the replay only.
 
 4. ~~**How does the protocol freeze interact with pipeline development?**~~ *Answered 17 Nov (D-019):* strict. Code refuses dates ≥ 1 Jun 2026 until `protocol-v1` is tagged.
 5. ~~**Earth Engine compute budget.**~~ *Answered 6/13 Nov:* Community tier is enough (S1 ≈ 10 EECU-h per season for both districts); pull route is `computeFeatures` (D-017).

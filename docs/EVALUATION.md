@@ -274,6 +274,8 @@ Purpose: test the whole system as if it had run live in 2026–27, without peeki
   Winter-crop green-up (M4) is S2 NDVI after harvest, read after 15 Mar 2027. If D-018's Option C
   (~50 2026–27 hand labels) happens in Jan 2027, those labels are made *blind to every forecast*
   and become the primary replay reference.
+  *(Note, 21 Dec 2026, D-040: Option C is taken up, with 150 new fields in late Jan 2027, each labelled
+  twice without detector help. Fields still green are rechecked after 15 Feb.)*
 - **Metrics and baselines:** exactly those above — midpoint MAE and corrected coverage for harvest,
   window agreement against the fixed 1 Nov – 15 Dec window (RQ2a), precision@k against the SMAP
   classes (RQ2b), all with block-bootstrap CIs.
